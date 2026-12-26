@@ -142,7 +142,8 @@ class Simulation(
     /** The mineral [ship] could pick up now, or null. */
     fun oreInReach(ship: Ship): Ore? {
         var best: Ore? = null
-        var bestDistance = square(rules.tetherRadius)
+        val reach = Fx.ONE * 6 / 5
+        var bestDistance = square(reach)
         for (ore in oreList) {
             if (ore.carrier >= 0 || ore.fallTicks > 0) continue
             val d = Fx.dist2(ore.x - ship.x, ore.y - ship.y)
@@ -381,12 +382,11 @@ class Simulation(
 
     private fun tether(ship: Ship): Reject? {
         if (!ship.alive) return Reject.SHIP_DOWN
-        if (ship.cargo != 0) {
-            drop(ship)
-            return null
-        }
+        // A delayed duplicate pickup command must never release the current load.
+        if (ship.cargo != 0) return null
         val ore = oreInReach(ship) ?: return Reject.NOTHING_NEAR
         ore.carrier = ship.seat
+        ore.pullTicks = SimConfig.TICK_HZ / 2
         ship.cargo = ore.id
         eventList += OreTethered(ship.seat)
         return null
@@ -550,13 +550,18 @@ class Simulation(
             ship.cargo = 0
             return
         }
-        val dx = ore.x - ship.x
-        val dy = ore.y - ship.y
+        // Ease in for half a second, then follow with drag. Integer steps keep peers in sync.
+        val dx = ship.x - ore.x
+        val dy = ship.y - ore.y
         val length = Fx.dist(dx, dy)
-        if (length > TOW_LENGTH) {
-            ore.x = ship.x + (dx.toLong() * TOW_LENGTH / length).toInt()
-            ore.y = ship.y + (dy.toLong() * TOW_LENGTH / length).toInt()
+        val slack = Fx.ONE / 3
+        if (length > slack) {
+            val drag = 5 + ore.pullTicks * ore.pullTicks / 8
+            val step = maxOf(1, (length - slack) / drag)
+            ore.x += (dx.toLong() * step / length).toInt()
+            ore.y += (dy.toLong() * step / length).toInt()
         }
+        if (ore.pullTicks > 0 && --ore.pullTicks > 0) return
         for (s in structureList) {
             if (s.team != ship.team || s.def.kind != StructureKind.REFINERY || s.queued >= rules.refineryQueue) continue
             val reach = square(s.stats.range)
@@ -567,7 +572,8 @@ class Simulation(
             }
             // From here the mineral is the refinery's: it leaves the field, so it can only ever pay once.
             if (s.queued == 0) s.refineTicks = rules.refineTicks
-            s.queue[s.queued++] = share(ore.value, s.stats.yieldMilli)
+            val value = share(ore.value, s.stats.yieldMilli)
+            s.queue[s.queued++] = value
             oreList.remove(ore)
             ship.cargo = 0
             stats[ship.team].oreDelivered++
@@ -1063,7 +1069,7 @@ class Simulation(
         private const val FLUX_UNIT = 1000 * SimConfig.TICK_HZ
         private const val ZONES = 3
         private const val NEVER = Int.MAX_VALUE
-        private const val TOW_LENGTH = Fx.ONE * 9 / 10
+
         private const val HOME_RADIUS = 4 * Fx.ONE
 
         /** How far from the middle of the road a unit's own line can be. */

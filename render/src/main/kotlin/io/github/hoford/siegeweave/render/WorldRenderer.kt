@@ -341,6 +341,17 @@ class WorldRenderer(
             val x = sx(s.x + 0.5f)
             val y = sy(s.y + 0.5f)
             if (!visible(x, y, tile)) continue
+            val pilot = sim.ships[seat]
+            if (pilot.alive && s.team == team && s.tier + 1 < s.def.tiers.size &&
+                Fx.tile(pilot.x) == s.x && Fx.tile(pilot.y) == s.y
+            ) {
+                assets.tint(if (sim.flux(team) >= s.def.tiers[s.tier + 1].cost) 0x62F6D4 else 0xFFC060)
+                val edge = tile * 0.58f
+                for (side in -1..1 step 2) {
+                    assets.line(x - edge, y + side * edge, x + edge, y + side * edge, tile * 0.065f)
+                    assets.line(x + side * edge, y - edge, x + side * edge, y + edge, tile * 0.065f)
+                }
+            }
             if (s.id == overlay.selected) range(s.x + 0.5f, s.y + 0.5f, s.stats.range, TEAM[s.team])
             val working = s.jamTicks == 0 && (s.def.kind != StructureKind.REFINERY || s.queued > 0)
             assets.batch.setColor(1f, 1f, 1f, 1f)

@@ -92,6 +92,10 @@ const num = (value, size = 14, color = C.text) => ({
   text: { textFromFloat: { value, whole: 6, decimal: 0, flags: NUMBER_FLAGS }, fontSize: size, color },
 });
 
+const duration = (value,size) => ({
+  text: { textFromFloat: { value, whole: 3, decimal: 1, flags: NUMBER_FLAGS }, fontSize: size, color: C.soft },
+});
+
 const gap = (width) => ({ spacer: { modifiers: [{ width }] } });
 const vgap = (height) => ({ spacer: { modifiers: [{ height }] } });
 const stretch = () => ({ spacer: { modifiers: [{ weight: 1 }] } });
@@ -294,6 +298,7 @@ function hud() {
         num(d.v("tens"), 14),
         num(d.v("ones"), 14),
         gap(7),
+        showWide(d.v("towing"), 60, 22, bold("TOWING", 10, C.amber)),
         showWide(d.v("surging"), 75, 30, row([label("SURGE +"), num(d.v("surge"), 12, C.amber), text("%", 11, C.amber)])),
         showWide(d.v("overload"), 78, 30, bold("CORES FAILING", 10, C.red)),
         stretch(),
@@ -321,6 +326,84 @@ const bar = (children) =>
   });
 
 /** What can be built in a mission: one slot each, in catalog order. */
+const roles = {
+  skimmer: "Rush", bulwark: "Tank", breaker: "Breach", wisp: "Fly", disruptor: "Jam", aegis: "Shield",
+  barrier: "Block", sentinel: "Guard", scatter: "Splash", lance: "Snipe", drag_field: "Slow",
+  interceptor: "Anti-air", fabricator: "Train", refinery: "Income",
+};
+
+const tactics = {
+  skimmer: "Fast ground runner. Send a group through gaps.",
+  bulwark: "Slow and tough. Lead with it to draw fire.",
+  breaker: "Hits blocking walls for 45 damage every second.",
+  wisp: "Flies over walls. Watch for Interceptors.",
+  disruptor: "Jams nearby turrets for 1.5s every 4s.",
+  aegis: "Nearby allies take 40% less damage. Does not stack.",
+  barrier: "Blocks ground routes. Breakers can tear it down.",
+  sentinel: "Targets ground troops and ships. Upgrade for air.",
+  scatter: "Splash damage hits groups on the ground.",
+  lance: "Long-range shots against heavy ground troops.",
+  drag_field: "Slows enemies so guns have more time to fire.",
+  interceptor: "Targets flying troops and enemy ships.",
+  fabricator: "Builds reserves. Tap it to change the troop type.",
+  refinery: "Processes minerals into Flux for construction.",
+};
+
+const matchups = {
+  skimmer: ["Open paths, slow guns", "Scatter, Drag Fields"],
+  bulwark: ["Light fire, front lines", "Lance, stacked guns"],
+  breaker: ["Walls, long detours", "Drag + Sentinels"],
+  wisp: ["Walls, ground guns", "Interceptor, All-sky"],
+  disruptor: ["Turret clusters", "Spread-out guns"],
+  aegis: ["Sustained fire on allies", "Isolation, focus fire"],
+  barrier: ["Ground rushes", "Breakers, Wisps"],
+  sentinel: ["Singles, ships", "Swarms, early air"],
+  scatter: ["Tight ground packs", "Air, spaced tanks"],
+  lance: ["Tanks, Breakers", "Swarms, air"],
+  drag_field: ["Fast ground troops", "Air, drilling in place"],
+  interceptor: ["Wisps, ships", "Ground troops"],
+  fabricator: ["Building reserves", "Exposed positions"],
+  refinery: ["Ore-rich areas", "Long tow routes"],
+};
+
+function fieldGuide(mode) {
+  const d = new Doc('guide_' + mode, 800, 360);
+  const tabs = ["units", "structures", "controls"];
+  const head = row([
+    bold("FIELD GUIDE", 19), gap(28),
+    ...tabs.flatMap((id) => [button(id.toUpperCase(), "guide", { value: id, width: 126, height: 38, size: 12, color: mode === id ? C.accent : C.bar }), gap(8)]),
+    gap(20), button("BACK", "back", { width: 106, height: 38, size: 12 }),
+  ]);
+  const controls = [
+    ["skimmer", "Fly", "Drag on the left. Return to center or lift to stop.", "Steering cancels pending build destinations."],
+    ["barrier", "Build", "Pick a structure and tap a tile. Drag to queue more.", "RT builds under you. LT upgrades the tile."],
+    ["ic_grab", "Collect ore", "Fly within 1.2 tiles of landed ore.", "Both sides pull ore in over half a second."],
+    ["refinery", "Deliver", "Tow ore to a friendly refinery to unload automatically.", "Then fly back for another load."],
+    ["fabricator", "Train", "Tap a Fabricator or use Interact over it.", "Cycle with LB / RB. Interact again to confirm."],
+    ["bulwark", "Launch", "Open ARMY to choose troops from reserve.", "Cycle with LB / RB. Press Army again to send."],
+  ];
+  const compact = mode === "structures";
+  const data = mode === "controls" ? controls : (compact ? structures : units).map((item) => [
+    item.id, item.name + "  /  " + roles[item.id], tactics[item.id],
+    compact ? item.tiers[0].cost + " Flux" :
+      item.hp + " HP    /    " + item.impact + " core damage    /    " + item.production + "s to train",
+  ]);
+  const card = ([id, name, tip, detail]) => row([
+    picture(id, compact ? 38 : 44), gap(8),
+    column([
+      row([bold(name, 14, C.cyan), ...(compact ? [gap(14), bold(detail, 11, C.amber)] : [])]),
+      vgap(2), text(tip, 10),
+      ...(mode === "controls" ? [] : [
+        vgap(2), row([bold("GOOD  ", 9, C.cyan), text(matchups[id][0], 10), gap(10), bold("WEAK  ", 9, C.amber), text(matchups[id][1], 10)]),
+      ]),
+      ...(compact ? [] : [vgap(3), text(detail, 10, C.soft)]),
+    ]),
+  ], { modifiers: [{ width: 372 }, { height: compact ? 60 : 82 }, { background: C.card }, { padding: 8 }] });
+  const rows = [];
+  for (let i = 0; i < data.length; i += 2) rows.push(vgap(8), row([card(data[i]), gap(8), card(data[i + 1])]));
+  add(d, fullScreen([head, ...rows], "#ED061121"));
+}
+
 function palette(m) {
   const list = allowed(structures, m.structures);
   const d = new Doc(`palette_${pad2(m.number)}`, list.length * (LAYOUT.slotWidth + LAYOUT.slotGap) + 2 * LAYOUT.barPadding, LAYOUT.bottomBar);
@@ -333,7 +416,7 @@ function palette(m) {
           width: LAYOUT.slotWidth,
           height: 56,
           describe: s.name,
-          sub: column([picture(s.id, 27), bold(s.name, 9), num(String(s.tiers[0].cost), 11, C.cyan)], { horizontalAlignment: "center" }),
+          sub: column([picture(s.id, 19), bold(s.name, 9), text(roles[s.id], 9, C.soft), num(String(s.tiers[0].cost), 11, C.cyan)], { horizontalAlignment: "center" }),
           dim: d.v(`dim_${s.id}`),
           mark: d.v(`build_${s.id}`),
         }),
@@ -393,7 +476,7 @@ function structureCard(s) {
         sub: row([picture("ic_recycle", 22), gap(6), column([bold("Recycle", 11), row([text("+", 12, C.cyan), num(d.v("refund"), 13, C.cyan)])])]),
       }),
     ),
-    button("X", "deselect", { width: 40, height: 56, describe: "Close" }),
+    button("Close", "deselect", { size: 10, width: 40, height: 56, describe: "Close" }),
   ]);
   if (!fabricator) return add(d, bar([main]));
   const products = units.map((u) =>
@@ -406,8 +489,9 @@ function structureCard(s) {
         width: 76,
         height: 54,
         describe: u.name,
-        mark: d.v(`makes_${u.id}`),
-        sub: row([picture(u.id, 34), column([text(u.name, 9), text(`${u.production}s`, 10, C.soft)])]),
+        mark: d.v("makes_" + u.id),
+        color: C.button,
+        sub: row([picture(u.id, 23), column([text(u.name, 9), text(roles[u.id], 9, C.cyan), row([duration(d.v("duration_"+u.id),10), text("s",10,C.soft)])])]),
       }),
     ),
   );
@@ -423,7 +507,7 @@ function structureCard(s) {
 function army(m) {
   const d = new Doc(`army_${pad2(m.number)}`, LAYOUT.armyBase + allowed(units, m.units).length * (LAYOUT.slotWidth + LAYOUT.slotGap), LAYOUT.bottomBar);
   const share = (label, value, color) =>
-    button(label, "deploy", { value, width: 48, height: 56, size: 12, color, describe: `Launch ${label}` });
+    button(label, "deploy", { value, mark:d.v("part" + value), width: 48, height: 56, size: 12, color, describe: `Launch ${label}` });
   add(
     d,
     bar([
@@ -434,7 +518,7 @@ function army(m) {
           height: 56,
           describe: u.name,
           mark: d.v(`takes_${u.id}`, 1),
-          sub: column([picture(u.id, 27), bold(u.name, 9), num(d.v(`has_${u.id}`), 11, C.cyan)], { horizontalAlignment: "center" }),
+          sub: column([picture(u.id, 19), bold(u.name, 9), text(roles[u.id], 9, C.soft), num(d.v(`has_${u.id}`), 11, C.cyan)], { horizontalAlignment: "center" }),
         }),
         gap(4),
       ]),
@@ -443,15 +527,15 @@ function army(m) {
       gap(4),
       share("50%", 50, C.button),
       gap(4),
-      share("ALL", 100, C.accent),
+      share("ALL", 100, C.button),
       gap(4),
-      button("X", "army", { width: 36, height: 56, describe: "Close" }),
+      button("Close", "army", { size: 10, width: 36, height: 56, describe: "Close" }),
     ]),
   );
 }
 
 /** The big thumb buttons. The host shows the one that makes sense where the ship is. */
-const ACTIONS = { grab: "GRAB", drop: "DROP", switch: "SWITCH", build: "BUILD" };
+const ACTIONS = { switch: "SWITCH", build: "BUILD HERE" };
 
 function thumbButton(name, label, icon, color, extra) {
   const d = new Doc(name, LAYOUT.actionWidth, LAYOUT.actionHeight);
@@ -462,7 +546,10 @@ function thumbButton(name, label, icon, color, extra) {
       height: LAYOUT.actionHeight,
       color,
       describe: label,
-      sub: row([picture(icon, 28), gap(6), column([bold(label, 12), ...(extra ? [extra(d)] : [])])]),
+      sub: column([row([picture(icon, 24), gap(4), column([bold(label, 10), ...(extra ? [extra(d)] : [])])]),
+        ...(name === "switch" ? [] : ["A","B","Menu","X","Y"].map((k,i) =>
+          showTall(d.v("key_" + i), 86, 15, bold(name === "build" ? "RT / R2" : k, 11, C.amber))))],
+        {horizontalAlignment:"center"}),
     }),
   );
 }
@@ -486,11 +573,46 @@ const HINTS = {
   surge: "Flux surge: minerals pay more and fabricators run faster",
   overload: "Both cores are overloading. Finish it",
   stall: "Waiting for your partner's phone",
-  build_mode: "Tap or drag on the map to build. Tap the slot again to stop",
-  first_ore: "Fly over a fallen mineral and tap GRAB",
+  build_mode: "Tap a tile or use BUILD HERE under your ship",
+  no_structure: "Fly over a friendly structure to upgrade",
+  pad_build: "LB / RB to choose. Press RT / R2 to build here",
+  first_ore: "Fly near landed ore to pick it up automatically",
   first_tow: "Tow it to your refinery",
-  first_reserve: "Units are in reserve. Tap LAUNCH when you have enough",
+  first_reserve: "Open ARMY to send your reserves",
 };
+
+function orders(mode) {
+  const d = new Doc("pad_" + mode, LAYOUT.hintWidth, LAYOUT.hintHeight);
+  const key = action => row(["A","B","Menu","X","Y"].map((k,i) =>
+    showWide(d.v(action + "_" + i), 31, 20, bold(k, 12, C.amber))));
+  const back = row([key("BACK"),text("Cancel",11,C.soft)]);
+  const cycle = bold("LB / RB", 11, C.cyan);
+  const tips = {
+    skimmer:"Fast in gaps, weak to splash", bulwark:"Soaks hits, slow to advance",
+    breaker:"Breaks walls, exposed to guns", wisp:"Flies past walls, fears flak",
+    disruptor:"Jams guns, needs cover", aegis:"Shields allies, weak alone",
+  };
+  let content;
+  if (mode === "deploy") {
+    content = row([cycle,gap(12),num(d.v("share"),15,C.cyan),bold("%",13,C.cyan),gap(18),
+      key("ARMY"),bold("Deploy  ",13),num(d.v("sending"),15,C.amber),gap(18),back]);
+  } else if (mode === "factory") {
+    content = row([cycle,gap(8),...units.map(u => showWide(d.v("draft_"+u.id),184,32,
+      column([row([bold(u.name,12,C.cyan),gap(8),duration(d.v("seconds"),12),text("s",11)]),text(tips[u.id] || roles[u.id],10,C.soft)]))),
+      key("INTERACT"),bold("Make",11),gap(8),back]);
+  } else {
+    content = row([key("INTERACT"),
+      showWide(d.v("production"),77,20,bold("Production",11)),
+      showWide(d.v("inspect"),58,20,bold("Inspect",11)),
+      showWide(d.v("relayHere"),56,20,bold("Switch",11)),
+      showWide(d.v("buildMenu"),62,20,bold("Build list",11)),
+      gap(14),showWide(d.v("canLevel"),190,22,row([bold("LT / L2",11,C.cyan),text("   Level ",11),num(d.v("hereLevel"),12),text("    ",11),num(d.v("hereCost"),12,C.amber),text(" Flux",11)])),
+      showWide(d.v("hereMax"),110,20,bold("Max level",11,C.soft)),
+      showWide(d.v("emptyTile"),190,20,row([cycle,text("   Select    ",11),bold("RT / R2",11,C.cyan),text("   Build",11)])),
+      gap(12),key("ARMY"),bold("Army",11)]);
+  }
+  add(d,{box:{modifiers:["fillMaxSize",{background:C.bar}],horizontalAlignment:"center",verticalAlignment:"center",children:[content]}});
+}
 
 function hint(id, message) {
   add(new Doc(`hint_${id}`, LAYOUT.hintWidth, LAYOUT.hintHeight), {
@@ -529,7 +651,8 @@ function title() {
     vgap(7),
     text("Two phones  /  Wi-Fi or Bluetooth", 11, C.soft),
     vgap(10),
-    button("SETTINGS", "settings", { glyph: "settings", width: 278, height: 36, size: 12, color: "#B518304B" }),
+    row([button("FIELD GUIDE", "guide", { value: "units", width: 135, height: 36, size: 12 }), gap(8),
+      button("SETTINGS", "settings", { glyph: "settings", width: 135, height: 36, size: 12, color: "#B518304B" })]),
   ], {
     horizontalAlignment: "center",
     verticalAlignment: "center",
@@ -651,7 +774,8 @@ function briefing(m) {
       vgap(4),
       bold(m.name, 24),
       vgap(6),
-      ...m.briefing.map((line) => text(line, 12, C.text, { modifiers: [{ width: inner }] })),
+      // Keep shared mission data byte-identical for co-op.
+      ...m.briefing.map((line) => text(line.replace(" Use GRAB if auto-grab is off.", " Pickup is automatic."), 12, C.text, { modifiers: [{ width: inner }] })),
       vgap(8),
       ...(fresh.length
         ? [
@@ -694,7 +818,7 @@ function lobbyCoop() {
       row([bold("CO-OP LOBBY", 19), stretch(), text("PING ", 10, C.soft), num(d.v("rtt"), 12), text(" ms", 10, C.soft)], {
         modifiers: [{ width: inner }],
       }),
-      text("One team: you share Flux, reserve and core.", 11, C.soft),
+      text("Shared Flux and core. Rival earns more than in solo.", 11, C.soft),
       vgap(8),
       row([
         button("<", "mission_prev", { width: 44, height: 38, dim: guest }),
@@ -805,6 +929,7 @@ function pause() {
       showWide(d.v("leader", 1), 160, 44, row([gap(10), button("RESTART", "retry", { width: 150 })])),
     ]),
     vgap(10),
+    button("FIELD GUIDE", "guide", { value: "units", width: 310 }), vgap(10),
     row([button("SETTINGS", "settings", { width: 150 }), gap(10), button("QUIT", "quit", { width: 150, color: C.danger })]),
   ]);
 }
@@ -853,70 +978,100 @@ function results(id, [heading, color]) {
 }
 
 /** Settings the app keeps. `id` is the key the host stores and the value of the `toggle` action. */
-const SETTINGS = [
-  { id: "fps", label: "Show frame rate" },
-  { id: "particles", label: "Particle effects" },
-  { id: "sound", label: "Sound effects" },
-  { id: "net", label: "Co-op network overlay" },
-];
-
-function settings() {
-  const d = new Doc("settings", 800, 360);
-  const rows = SETTINGS.flatMap((s) => {
-    const on = d.v(`set_${s.id}`);
-    return [
-      row(
-        [
-          { box: { modifiers: [{ width: 222 }], horizontalAlignment: "start", children: [text(s.label, 14)] } },
-          button("", "toggle", {
-            value: s.id,
-            describe: s.label,
-            width: 72,
-            height: 36,
-            sub: row([showWide(on, 24, 18, bold("ON", 13, C.cyan)), showWide(`(1 - ${on})`, 30, 18, bold("OFF", 13, C.soft))]),
-          }),
-        ],
-        { modifiers: [{ width: 300 }] },
-      ),
-      vgap(8),
-    ];
-  });
-  dialog(d, [row([symbol("settings", 20), gap(9), bold("SETTINGS", 22)]), vgap(14), ...rows, vgap(6), row([button("BACK", "back", { width: 120 }), gap(10), button("CONTROLLER", "controller", { width: 164, color: C.accent })])]);
+function planBar(duo) {
+  const d = new Doc(duo ? "plan_duo" : "plan_solo", 460, 44);
+  add(d, row([
+    gap(10), column([bold("DRAW ON MAP", 12, C.cyan), text(duo ? "Partner in gold" : "Plan before start", 10, duo ? C.amber : C.soft)]),
+    stretch(), button("UNDO", "undo_plan", {width: 67, height: 36, size: 11}), gap(6),
+    button("CLEAR MINE", "clear_plan", {width: 90, height: 36, size: 11}), gap(6),
+  ], { modifiers: ["fillMaxSize", {background: C.bar}] }));
 }
+
+const SETTINGS = [
+  { id: "largeStick", label: "Larger joystick" },
+  { id: "sensitive", label: "Sensitive steering" },
+  { id: "sound", label: "Sound effects" },
+  { id: "particles", label: "Particle effects" },
+  { id: "fps", label: "Frame rate" },
+  { id: "net", label: "Co-op network stats" },
+];
 
 function controller() {
   const d = new Doc("controller", 800, 360);
-  const actions = { SELECT: "Select / build", BACK: "Back / pause", PAUSE: "Pause / resume", GRAB: "Grab / drop", ARMY: "Launch panel" };
-  const buttons = ["A   /   Cross", "B   /   Circle", "Menu   /   Options", "X   /   Square", "Y   /   Triangle"];
-  const mappings = [0, 1, 3, 4, 2].flatMap((i) => [
+  const actions = { SELECT: "Select at cursor", BACK: "Cancel / back", PAUSE: "Pause / resume", ARMY: "Army / deploy", INTERACT: "Interact / production" };
+  const names = ["A   /   Cross", "B   /   Circle", "Menu   /   Options", "X   /   Square", "Y   /   Triangle"];
+  const colors = ["#FF79E3A9", "#FFFF938F", C.soft, C.cyan, C.amber];
+  const mappings = [0, 1, 3, 4, 2].flatMap(i => [
     button("", "map_button", {
-      value: i, width: 292, height: 36, describe: buttons[i], mark: d.v(`selected_${i}`),
+      value: i, width: 356, height: 42, describe: names[i], mark: d.v("selected_" + i),
       sub: row([
-        { box: { modifiers: [{ width: 136 }], horizontalAlignment: "start", children: [bold(buttons[i], 13, C.cyan)] } },
-        ...Object.entries(actions).map(([key, label]) => showWide(d.v(`button_${i}_${key}`), 126, 20, bold(label, 13))),
+        { box: { modifiers: [{ width: 154 }], horizontalAlignment: "start", children: [bold(names[i], 14, colors[i])] } },
+        ...Object.entries(actions).map(([key, label]) => showWide(d.v("button_" + i + "_" + key), 166, 22, bold(label, 14))),
       ]),
-    }), vgap(5),
+    }), vgap(6),
   ]);
   function axis(label, action) {
     const on = d.v(action);
     return button(label, action, {
-      width: 222, height: 54, size: 13,
-      sub: row([showWide(on, 120, 18, bold("Inverted Y", 12, C.cyan)), showWide(`(1 - ${on})`, 120, 18, text("Normal Y", 12, C.soft))]),
+      width: 176, height: 62, size: 14,
+      sub: row([showWide(on, 142, 20, bold("Inverted Y", 12, C.cyan)), showWide("(1 - " + on + ")", 142, 20, text("Normal Y", 12, C.soft))]),
     });
   }
-  dialog(d, [
-    bold("CONTROLLER", 21), vgap(5),
-    text("Select two buttons to swap actions. Changes save automatically.", 13, C.soft), vgap(12),
-    row([
-      column(mappings), gap(18),
-      column([
-        axis("Left stick  /  Flight", "invert_flight"), vgap(6),
-        axis("Right stick  /  Cursor", "invert_cursor"), vgap(8),
-        button("RESET DEFAULTS", "reset_controller", { width: 222, height: 36, size: 12 }), vgap(6),
-        button("BACK", "back", { width: 222, height: 38, color: C.accent }),
-      ]),
-    ]),
+  const rowKey = (key, action) => row([
+    {box:{modifiers:[{width:102}],horizontalAlignment:"start",children:[bold(key,13,C.cyan)]}},
+    {box:{modifiers:[{width:218}],horizontalAlignment:"start",children:[bold(action,13)]}},
   ]);
+  const active = d.v("calibrating");
+  add(d, fullScreen([
+    row([bold("CONTROLLER",20),gap(16),
+      showWide(active,310,22,bold("Press X or Square on your controller",13,C.amber)),
+      showWide(d.v("mapping"),310,22,bold("Choose another row to swap",13,C.amber)),
+      showWide(d.v("normal"),310,22,text("Tap two rows to swap actions",13,C.soft)),
+      stretch(),button("Reset defaults","reset_controller",{width:140,height:38,size:13}),gap(10),
+      button("BACK","back",{width:100,height:38,color:C.accent})]),
+    vgap(12),
+    row([column([bold("BUTTON ASSIGNMENTS",12,C.cyan),vgap(8),...mappings]),gap(22),
+      column([
+        row([bold("BUTTON CHECK",12,C.cyan),gap(18),
+          showWide(d.v("idle"),173,18,text("Press a face button",12,C.soft)),
+          ...names.map((name,i)=>showWide(d.v("last_"+i),173,18,bold(name,13,colors[i])))]),
+        vgap(6),
+        button("", "calibrate", {width:362,height:43,color:C.accent,describe:"Match X to your controller",
+          sub:row([showWide(active,335,22,bold("Waiting for X   /   Tap to cancel",13)),
+            showWide("(1 - "+active+")",335,22,row([
+              showWide(d.v("reversed"),194,20,bold("X and Y corrected",13)),
+              showWide("(1 - "+d.v("reversed")+")",194,20,text("X and Y reversed?",13)),
+              bold("Match X  >",14)]))])}),
+        vgap(9),
+        column([rowKey("LB / RB","Cycle choices"),vgap(6),rowKey("LT / L2","Upgrade under ship"),vgap(6),rowKey("RT / R2","Build under ship")],
+          {horizontalAlignment:"center",verticalAlignment:"center",modifiers:[{width:362},{height:80},{background:C.card}]}),
+        vgap(10),bold("STICKS    /    Tap to invert vertical movement",11,C.cyan),vgap(6),
+        row([axis("Left stick   /   Fly","invert_flight"),gap(10),axis("Right stick   /   Aim","invert_cursor")]),
+      ])]),
+  ], "#F5071425"));
+}
+
+function settings() {
+  const d = new Doc("settings", 800, 360);
+  const toggle = s => {
+    const on = d.v("set_" + s.id);
+    return button("", "toggle", {
+      value: s.id, describe: s.label, width: 355, height: 48,
+      sub: row([{box:{modifiers:[{width:254}],horizontalAlignment:"start",children:[bold(s.label,15)]}},
+        showWide(on, 56, 22, bold("ON", 14, C.cyan)), showWide("(1 - " + on + ")", 56, 22, bold("OFF", 14, C.soft))]),
+    });
+  };
+  const pad = d.v("pad");
+  add(d, fullScreen([
+    row([symbol("settings", 22), gap(12), bold("SETTINGS", 21), stretch(), button("BACK","back",{width:108,height:40})]),
+    vgap(14),
+    button("", "controller", {width:726,height:64,color:C.accent,describe:"Controller settings",
+      sub:row([bold("CONTROLLER",16),gap(16),showWide(pad,126,22,bold("Connected",14,C.cyan)),
+        showWide("(1 - " + pad + ")",126,22,text("Disconnected",13,C.soft)),
+        showWide(pad,150,22,row([text("X  ",12,C.soft),num(d.v("axisX"),13),gap(14),text("Y  ",12,C.soft),num(d.v("axisY"),13)])),gap(16),bold("Buttons & sticks   >",14)])}),
+    vgap(14),
+    ...[0,2,4].flatMap(i => [row([toggle(SETTINGS[i]),gap(16),toggle(SETTINGS[i+1])]),vgap(8)]),
+  ], "#F5071425"));
 }
 
 // ---- Write, validate, compile --------------------------------------------------------------------------
@@ -926,9 +1081,13 @@ for (const m of missions) palette(m);
 for (const s of structures) structureCard(s);
 for (const m of missions) army(m);
 for (const [id, label] of Object.entries(ACTIONS)) thumbButton(id, label, `ic_${id}`, id === "build" ? C.accent : "#FF2A6B5C");
-thumbButton("army", "LAUNCH", "ic_launch", C.accent, (d) => num(d.v("reserve"), 14, C.cyan));
+thumbButton("army", "ARMY", "ic_launch", C.accent, (d) => num(d.v("reserve"), 14, C.cyan));
+for (const mode of ["normal","factory","deploy"]) orders(mode);
 for (const [id, message] of Object.entries(HINTS)) hint(id, message);
 title();
+planBar(true);
+planBar(false);
+for (const mode of ["units", "structures", "controls"]) fieldGuide(mode);
 missionSelect();
 for (const m of missions) briefing(m);
 lobbyCoop();

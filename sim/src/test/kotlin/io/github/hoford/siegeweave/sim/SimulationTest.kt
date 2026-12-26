@@ -60,6 +60,34 @@ class SimulationTest {
     // ---- Minerals -----------------------------------------------------------------------------------------
 
     @Test
+    fun bothTeamsUseTheSameShortPullAndPayout() {
+        for (seat in listOf(0, SimConfig.RIVAL_SEAT)) {
+            val team = SimConfig.teamOf(seat)
+            val sim = match(start = listOf(start(REFINERY, team, 6, 2)), oreEvery = 30)
+            sim.run(120)
+            val ship = sim.ships[seat]
+            val rock = sim.ores.first { it.fallTicks == 0 }
+            ship.x = Fx.center(6)
+            ship.y = Fx.center(2)
+            rock.y = ship.y
+            rock.x = ship.x + Fx.ONE * 6 / 5 + 1
+            assertNull(sim.oreInReach(ship))
+            rock.x--
+            val before = rock.x
+            assertEquals(rock.id, sim.oreInReach(ship)?.id)
+            assertNull(sim.order(Tether(seat)))
+            assertTrue(rock.x in (ship.x + 1) until before)
+            assertNull(sim.order(Tether(seat)))
+            sim.run(11)
+            assertEquals(rock.id, ship.cargo)
+            sim.run(2)
+            assertEquals(0, ship.cargo)
+            sim.run(200)
+            assertEquals(rock.value, sim.stats[team].fluxMined)
+        }
+    }
+
+    @Test
     fun aMineralIsTowedHomeAndPaidForOnce() {
         val sim = match(start = listOf(start(REFINERY, 0, 6, 2)), oreEvery = 30)
         sim.run(120)

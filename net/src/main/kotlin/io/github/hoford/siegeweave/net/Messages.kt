@@ -93,7 +93,14 @@ sealed interface Message {
         val id: Int,
     ) : Message
 
-    /** A map ping at a fixed-point position, shown on both phones. */
+    /** A lobby drawing sample in map coordinates, or a negative edit code. */
+    data class Sketch(
+        val mission: Int,
+        val x: Int,
+        val y: Int,
+        val start: Boolean,
+    ) : Message
+
     data class Mark(
         val x: Int,
         val y: Int,
@@ -114,7 +121,7 @@ sealed interface Message {
 }
 
 object Protocol {
-    const val VERSION: Int = 1
+    const val VERSION: Int = 2
 
     const val BYE_LEFT: Int = 0
     const val BYE_PROTOCOL_MISMATCH: Int = 1
@@ -131,6 +138,7 @@ object Protocol {
     private const val SNAPSHOT = 7
     private const val PING = 8
     private const val PONG = 9
+    private const val SKETCH = 14
     private const val MARK = 10
     private const val EMOTE = 11
     private const val PAUSE = 12
@@ -222,6 +230,14 @@ object Protocol {
                 out.writeInt(message.id)
             }
 
+            is Message.Sketch -> {
+                out.writeByte(SKETCH)
+                out.writeInt(message.mission)
+                out.writeInt(message.x)
+                out.writeInt(message.y)
+                out.writeBoolean(message.start)
+            }
+
             is Message.Mark -> {
                 out.writeByte(MARK)
                 out.writeInt(message.x)
@@ -296,6 +312,10 @@ object Protocol {
 
                 PONG -> {
                     Message.Pong(input.readInt())
+                }
+
+                SKETCH -> {
+                    Message.Sketch(input.readInt(), input.readInt(), input.readInt(), input.readBoolean())
                 }
 
                 MARK -> {

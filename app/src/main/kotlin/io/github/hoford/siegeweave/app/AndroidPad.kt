@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import io.github.hoford.siegeweave.render.PadAxes
 import kotlin.math.hypot
 
 /** Android reports both Xbox and DualShock sticks with positive Y pointing down. */
@@ -21,7 +22,7 @@ internal fun stick(
     return x * scale to y * scale
 }
 
-internal class Gamepad(
+internal class AndroidPad(
     private val activity: Activity,
     private val ui: GameUi,
 ) : InputManager.InputDeviceListener {
@@ -43,8 +44,24 @@ internal class Gamepad(
     private var last = 0L
     private val hide = Runnable { root.overlay.remove(cursor) }
 
-    init {
+    private val trigger = BuildTrigger()
+    private val upgrade = BuildTrigger()
+    private val axes = PadAxes()
+    private var right = ZERO
+
+    fun listen() {
         devices.registerInputDeviceListener(this, null)
+        scan()
+    }
+
+    private fun scan() {
+        ui.padConnection(
+            devices.inputDeviceIds.any { id ->
+                val d = devices.getInputDevice(id)
+                d != null && !d.isVirtual &&
+                    (d.supportsSource(InputDevice.SOURCE_GAMEPAD) || d.supportsSource(InputDevice.SOURCE_JOYSTICK))
+            },
+        )
     }
 
     private fun show() {
@@ -85,11 +102,36 @@ internal class Gamepad(
     }
 
     fun motion(event: MotionEvent): Boolean {
-        if (!event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.action != MotionEvent.ACTION_MOVE) return false
+        if ((!event.isFromSource(InputDevice.SOURCE_JOYSTICK) && !event.isFromSource(InputDevice.SOURCE_GAMEPAD)) ||
+            event.action != MotionEvent.ACTION_MOVE
+        ) {
+            return false
+        }
         deviceId = event.deviceId
-        val left = stick(event.x, event.y)
-        val right = stick(event.getAxisValue(MotionEvent.AXIS_Z), event.getAxisValue(MotionEvent.AXIS_RZ))
+        axes.motion(
+            event.x,
+            event.y,
+            event.getAxisValue(MotionEvent.AXIS_HAT_X),
+            event.getAxisValue(MotionEvent.AXIS_HAT_Y),
+        )
+        val pull = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS))
+        if (upgrade.motion(
+                maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)),
+            )
+        ) {
+            ui.controllerAction("upgradeHere")
+        }
+        if (trigger.motion(pull)) ui.controllerAction("buildHere")
+        val primary = stick(event.getAxisValue(MotionEvent.AXIS_Z), event.getAxisValue(MotionEvent.AXIS_RZ))
         val alternate = stick(event.getAxisValue(MotionEvent.AXIS_RX), event.getAxisValue(MotionEvent.AXIS_RY))
+        right = if (primary != ZERO) primary else alternate
+        route()
+        return true
+    }
+
+    private fun route() {
+        val left = stick(axes.x, axes.y)
+        ui.padReading(axes.x, axes.y)
         val flight = ui.flying
         if (flight && left != ZERO) {
             ui.steer(left.first, ui.controls.flightY(left.second))
@@ -100,7 +142,6 @@ internal class Gamepad(
         val pointer =
             when {
                 right != ZERO -> right
-                alternate != ZERO -> alternate
                 !flight -> left
                 else -> ZERO
             }
@@ -114,25 +155,57 @@ internal class Gamepad(
             last = SystemClock.uptimeMillis()
             root.postOnAnimation(move)
         }
-        return true
     }
 
     fun key(event: KeyEvent): Boolean {
+        val code = event.keyCode
+        val direction =
+            when (code) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> PadAxes.LEFT
+                KeyEvent.KEYCODE_DPAD_RIGHT -> PadAxes.RIGHT
+                KeyEvent.KEYCODE_DPAD_UP -> PadAxes.UP
+                KeyEvent.KEYCODE_DPAD_DOWN -> PadAxes.DOWN
+                else -> 0
+            }
+        if (direction != 0) {
+            if (event.repeatCount == 0) {
+                deviceId = event.deviceId
+                axes.direction(direction, event.action == KeyEvent.ACTION_DOWN)
+                route()
+            }
+            return true
+        }
         if (!event.isFromSource(InputDevice.SOURCE_GAMEPAD) &&
             !event.isFromSource(InputDevice.SOURCE_JOYSTICK)
         ) {
             return false
         }
-        val code = event.keyCode
+        if (code == KeyEvent.KEYCODE_BUTTON_L2) {
+            deviceId = event.deviceId
+            if (upgrade.key(event.action == KeyEvent.ACTION_DOWN)) ui.controllerAction("upgradeHere")
+            return true
+        }
+        if (code == KeyEvent.KEYCODE_BUTTON_R2) {
+            deviceId = event.deviceId
+            if (trigger.key(event.action == KeyEvent.ACTION_DOWN)) ui.controllerAction("buildHere")
+            return true
+        }
+        if (code == KeyEvent.KEYCODE_BUTTON_L1 || code == KeyEvent.KEYCODE_BUTTON_R1) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                ui.controllerAction(if (code == KeyEvent.KEYCODE_BUTTON_L1) "previous" else "next")
+            }
+            return true
+        }
         val button = buttons.indexOf(code)
         if (button < 0) return false
         if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0) return true
         deviceId = event.deviceId
-        when (ui.controls.actions[button]) {
+        if (ui.captureButton(button)) return true
+        when (ui.controls.actions[ui.controls.printedButton(button)]) {
             PadAction.SELECT -> click()
-            PadAction.BACK -> ui.back()
+            PadAction.BACK -> ui.padBack()
             PadAction.PAUSE -> ui.controllerPause()
-            PadAction.GRAB -> ui.controllerAction("grab")
+            PadAction.INTERACT -> ui.controllerAction("interact")
             PadAction.ARMY -> ui.controllerAction("army")
         }
         if (!ui.flying) stopShip()
@@ -148,19 +221,26 @@ internal class Gamepad(
         stopShip()
         root.removeCallbacks(move)
         root.removeCallbacks(hide)
+        trigger.reset()
+        upgrade.reset()
+        axes.clear()
+        right = ZERO
+        ui.padReading(0f, 0f)
+        deviceId = -1
         hide.run()
         last = 0L
     }
 
     override fun onInputDeviceRemoved(id: Int) {
         if (deviceId == id) reset()
+        scan()
     }
 
-    override fun onInputDeviceAdded(id: Int) = Unit
+    override fun onInputDeviceAdded(id: Int) = scan()
 
-    override fun onInputDeviceChanged(id: Int) = Unit
+    override fun onInputDeviceChanged(id: Int) = scan()
 
-    fun dispose() {
+    fun stop() {
         reset()
         devices.unregisterInputDeviceListener(this)
     }

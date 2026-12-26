@@ -31,6 +31,7 @@ import io.github.hoford.siegeweave.sim.OreTethered
 import io.github.hoford.siegeweave.sim.RivalProfile
 import io.github.hoford.siegeweave.sim.SimConfig
 import io.github.hoford.siegeweave.sim.Simulation
+import io.github.hoford.siegeweave.sim.StructureKind
 import io.github.hoford.siegeweave.uirc.ContextAction
 import io.github.hoford.siegeweave.uirc.MatchAction
 import io.github.hoford.siegeweave.uirc.MatchActions
@@ -71,6 +72,7 @@ class MatchFrame(
     val values: FloatArray,
     val bottomDocument: String,
     val context: ContextAction,
+    val building: Boolean,
     /** The results document once the match is over. */
     val resultDocument: String?,
     val won: Boolean,
@@ -163,6 +165,9 @@ class SiegeweaveGame(
     private val sounds = SoundBoard()
     private var match: Match? = null
     private var showFps = false
+    private var largeStick = false
+    private var sensitive = false
+    private var previewMission = 0
     private var particles = true
 
     // Two-phone play. The link lives here so the protocol runs on the thread that steps the simulation.
@@ -200,7 +205,13 @@ class SiegeweaveGame(
         val runner = MatchRunner(sim, emptyList(), LocalSession())
         val screen = MatchScreen(assets, runner, SimConfig.HOST_SEAT, previewInsets, preview = true)
         screen.characters = stage
+        previewMission = mission
+        screen.onSketch = { x, y, start -> coop?.sketch(Message.Sketch(mission, x, y, start)) }
         show(screen)
+    }
+
+    fun editPlan(clear: Boolean) {
+        (screen as? MatchScreen)?.editPlan(clear)
     }
 
     fun startMatch(request: MatchRequest) {
@@ -234,6 +245,8 @@ class SiegeweaveGame(
         screen.pilot.enabled = !request.autoplay
         screen.characters = stage
         screen.particles = particles
+        screen.largeStick = largeStick
+        screen.sensitive = sensitive
         val input = MatchUiInput(content.catalog.units.size)
         input.hasNext = request.mission < content.missions.size
         input.solo = !coop
@@ -292,13 +305,135 @@ class SiegeweaveGame(
         }
     }
 
-    fun steerShip(
+    fun padMove(
         x: Float,
         y: Float,
     ) {
-        val pilot = match?.screen?.pilot ?: return
-        pilot.stickX = x
-        pilot.stickY = -y
+        if (x != 0f || y != 0f) match?.input?.padActive = true
+        match?.screen?.padMove(x, y)
+    }
+
+    fun padAction(action: String) {
+        val m = match ?: return
+        val field = m.screen
+        val sim = m.runner.sim
+        if (field.paused || sim.finished || !field.pilot.enabled) return
+        val input = m.input
+        input.padActive = true
+        field.hint = ""
+        val here = input.underShip(sim, m.seat)
+        if (input.armyOpen || input.factory != 0) {
+            when {
+                action == "previous" || action == "next" -> {
+                    input.cycle(if (action == "next") 1 else -1, sim)
+                }
+
+                action == "army" && input.armyOpen -> {
+                    matchAction("deploy", input.share.toString())
+                }
+
+                action == "interact" && input.factory != 0 -> {
+                    if (field.selected == input.factory && sim.structure(input.factory) != null) {
+                        matchAction("produce", sim.catalog.units[input.draft].id)
+                    }
+                    input.factory = 0
+                    field.deselect()
+                }
+
+                action != "cancel" -> {
+                    return
+                }
+            }
+            if (action != "cancel") return
+        }
+        when (action) {
+            "upgradeHere" -> {
+                when {
+                    here == null -> {
+                        field.hint = "no_structure"
+                    }
+
+                    here.tier + 1 >= here.def.tiers.size -> {
+                        field.hint = "max_tier"
+                    }
+
+                    here.def.tiers[here.tier + 1].cost > sim.flux(here.team) -> {
+                        field.hint = "not_enough_flux"
+                    }
+
+                    else -> {
+                        field.submit(
+                            io.github.hoford.siegeweave.sim
+                                .Upgrade(m.seat, here.id),
+                        )
+                    }
+                }
+            }
+
+            "interact" -> {
+                when {
+                    here != null -> {
+                        field.inspect(here.id)
+                        if (here.def.kind == StructureKind.FABRICATOR && here.product >= 0) {
+                            input.factory = here.id
+                            input.draft = here.product
+                        }
+                    }
+
+                    sim.relayInReach(sim.ships[m.seat]) -> {
+                        matchAction("switch", null)
+                    }
+
+                    field.buildType < 0 -> {
+                        padAction("next")
+                    }
+
+                    else -> {
+                        field.buildType = -1
+                        field.deselect()
+                    }
+                }
+            }
+
+            "previous", "next" -> {
+                val options =
+                    sim.catalog.structures.indices
+                        .filter { sim.mission.structures[it] }
+                if (options.isEmpty()) return
+                val index = options.indexOf(field.buildType)
+                val step = if (action == "next") 1 else -1
+                val slot =
+                    if (index < 0) {
+                        if (step > 0) options.first() else options.last()
+                    } else {
+                        options[(index + step + options.size) % options.size]
+                    }
+                m.input.armyOpen = false
+                if (field.buildType != slot) matchAction("pick", sim.catalog.structures[slot].id)
+            }
+
+            "buildHere" -> {
+                if (field.buildType < 0) {
+                    padAction("next")
+                    field.hint = "pad_build"
+                } else {
+                    field.hint = ""
+                    field.buildHere()
+                }
+            }
+
+            "cancel" -> {
+                input.factory = 0
+                m.input.armyOpen = false
+                field.buildType = -1
+                field.deselect()
+                field.hint = ""
+            }
+
+            "army" -> {
+                matchAction("army", null)
+            }
+        }
     }
 
     /** A tap on an in-match document; see [MatchActions]. */
@@ -310,6 +445,8 @@ class SiegeweaveGame(
         val screen = m.screen
         val input = m.input
         refreshInput(m)
+        if (name == "deploy") value?.toIntOrNull()?.takeIf { it in listOf(25, 50, 100) }?.let { input.share = it }
+        if (name == "produce" || name == "army" || name == "deselect") input.factory = 0
         when (val action = MatchActions.resolve(name, value, m.runner.sim, m.seat, input)) {
             is MatchAction.Submit -> {
                 screen.hint = ""
@@ -370,7 +507,13 @@ class SiegeweaveGame(
         showFps: Boolean,
         particles: Boolean,
         sound: Boolean,
+        largeStick: Boolean,
+        sensitive: Boolean,
     ) {
+        this.largeStick = largeStick
+        this.sensitive = sensitive
+        match?.screen?.largeStick = largeStick
+        match?.screen?.sensitive = sensitive
         sounds.on = sound
         this.showFps = showFps
         this.particles = particles
@@ -451,6 +594,16 @@ class SiegeweaveGame(
             CoopLink.Stage.LOBBY -> {
                 // The host took both phones back to the lobby.
                 if (match?.coop == true) preview(link.localLobby.mission)
+                if (previewMission == link.localLobby.mission && screen is MatchScreen) {
+                    while (true) {
+                        val point = link.takeSketch() ?: break
+                        if (point.mission ==
+                            previewMission
+                        ) {
+                            (screen as MatchScreen).receivePlan(point.x, point.y, point.start)
+                        }
+                    }
+                }
                 if (link.host && link.bothReady && link.localLobby.mission in 1..content.missions.size) {
                     beginCoopMatch(link, link.start(System.nanoTime()))
                 }
@@ -602,6 +755,8 @@ class SiegeweaveGame(
         val input = m.input
         input.buildType = m.screen.buildType
         input.selected = m.screen.selected
+        if (input.selected != input.factory || m.runner.sim.structure(input.factory) == null) input.factory = 0
+        if (input.selected != 0) input.armyOpen = false
         input.speed = m.runner.speed
         input.fps = Gdx.graphics.framesPerSecond
         input.showFps = showFps
@@ -639,6 +794,7 @@ class SiegeweaveGame(
                 v.values.copyOf(),
                 v.bottomDocument,
                 v.context,
+                m.input.buildType >= 0 && v.context != ContextAction.NONE,
                 v.resultDocument,
                 v.won,
                 screen.hint,

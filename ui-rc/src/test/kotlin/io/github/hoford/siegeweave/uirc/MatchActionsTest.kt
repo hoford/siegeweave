@@ -3,6 +3,7 @@ package io.github.hoford.siegeweave.uirc
 import io.github.hoford.siegeweave.content.ContentLoader
 import io.github.hoford.siegeweave.sim.Deploy
 import io.github.hoford.siegeweave.sim.MatchSetup
+import io.github.hoford.siegeweave.sim.Move
 import io.github.hoford.siegeweave.sim.Simulation
 import io.github.hoford.siegeweave.sim.Tether
 import io.github.hoford.siegeweave.sim.Upgrade
@@ -29,8 +30,9 @@ class MatchActionsTest {
     }
 
     @Test
-    fun `grab sends a tether command for this seat`() {
-        assertEquals(MatchAction.Submit(Tether(0)), tap("grab"))
+    fun `retired cargo controls cannot send commands`() {
+        assertEquals(MatchAction.None, tap("grab"))
+        assertEquals(MatchAction.None, tap("drop"))
     }
 
     @Test
@@ -66,6 +68,16 @@ class MatchActionsTest {
         val counts = assertIs<Deploy>(half.command).counts
         for (i in counts.indices) assertEquals((sim.reserve(0, i) + 1) / 2, counts[i])
         assertTrue(half.deselect)
+        input.armyOpen = true
+        val vars = MatchVariables(sim, 0)
+        vars.read(input)
+        assertEquals(counts.sum().toFloat(), vars.value("sending"))
+        input.cycle(1, sim)
+        assertEquals(100, input.share)
+        input.cycle(1, sim)
+        assertEquals(25, input.share)
+        input.cycle(-1, sim)
+        assertEquals(100, input.share)
         input.takes.fill(false)
         assertEquals(MatchAction.Hint("not_in_reserve"), tap("deploy", "100"))
     }
@@ -83,5 +95,58 @@ class MatchActionsTest {
         v.read(input)
         assertTrue(v.bottomDocument.startsWith("card_"))
         assertEquals(null, v.resultDocument)
+    }
+
+    @Test
+    fun productionDraftDoesNotChangeAnActiveFactory() {
+        val factory = sim.structures.first { it.team == 0 && it.type == sim.catalog.structure("fabricator") }
+        input.factory = factory.id
+        input.selected = factory.id
+        input.draft = factory.product
+        val original = factory.product
+        input.cycle(1, sim)
+        assertTrue(input.draft != original && sim.mission.units[input.draft])
+        val vars = MatchVariables(sim, 0)
+        vars.read(input)
+        assertTrue(vars.value("seconds") > 0)
+        assertEquals(vars.value("seconds"), vars.value("duration_${sim.catalog.units[input.draft].id}"))
+        assertEquals(original, factory.product)
+        val order = assertIs<MatchAction.Submit>(tap("produce", sim.catalog.units[input.draft].id))
+        sim.step(listOf(order.command))
+        assertEquals(input.draft, factory.product)
+    }
+
+    @Test
+    fun automaticOreDoesNotHideBuild() {
+        val vars = MatchVariables(sim, 0)
+        input.buildType = content.catalog.structure("barrier")
+        val ship = sim.ships[0]
+        while (sim.tick < 2400 && sim.oreInReach(ship) == null) {
+            val ore = sim.ores.firstOrNull { it.fallTicks == 0 }
+            if (ore == null) {
+                sim.step()
+            } else {
+                val dx = ore.x - ship.x
+                val dy = ore.y - ship.y
+                val extent = maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy), 1)
+                sim.step(listOf(Move(0, dx * Move.MAX / extent, dy * Move.MAX / extent)))
+            }
+        }
+        vars.read(input)
+        val rock = requireNotNull(sim.oreInReach(ship))
+        val distance =
+            io.github.hoford.siegeweave.sim.Fx
+                .dist(rock.x - ship.x, rock.y - ship.y)
+        assertTrue(distance <= io.github.hoford.siegeweave.sim.Fx.ONE * 6 / 5)
+        assertEquals(ContextAction.BUILD, vars.context)
+        assertEquals(MatchAction.None, tap("drop"))
+        sim.step(listOf(Tether(0), Move(0, 0, 0)))
+        vars.read(input)
+        assertEquals(ContextAction.BUILD, vars.context)
+        assertEquals(MatchAction.None, tap("grab"))
+        assertEquals(MatchAction.None, tap("drop"))
+        assertEquals(1f, vars.values[vars.names.indexOf("towing")])
+        assertEquals(MatchAction.BuildHere, tap("build"))
+        assertTrue(input.buildType >= 0)
     }
 }

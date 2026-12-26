@@ -7,7 +7,6 @@ import io.github.hoford.siegeweave.sim.SetProduction
 import io.github.hoford.siegeweave.sim.SimConfig
 import io.github.hoford.siegeweave.sim.Simulation
 import io.github.hoford.siegeweave.sim.SwitchBridges
-import io.github.hoford.siegeweave.sim.Tether
 import io.github.hoford.siegeweave.sim.Upgrade
 
 /** What a tap on an in-match document turns into. */
@@ -71,10 +70,6 @@ object MatchActions {
 
             "build" -> {
                 MatchAction.BuildHere
-            }
-
-            "grab", "drop" -> {
-                MatchAction.Submit(Tether(seat))
             }
 
             "switch" -> {

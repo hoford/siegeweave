@@ -2,13 +2,14 @@
   "number": 3,
   "name": "Counterstrike",
   "briefing": [
-    "Bulwarks soak up fire for the Skimmers behind them.",
-    "Breakers smash straight through walls. Time your launch: the reserve is everything."
+    "Your refinery is ready. Tow ore while building Sentinels.",
+    "Slow Breakers before they reach walls. Cover the gap with several guns."
   ],
   "structures": ["barrier", "sentinel", "scatter", "drag_field", "fabricator", "refinery"],
   "units": ["skimmer", "bulwark", "breaker"],
   "ore": {"every": 8, "cap": 6},
-  "rival": {"name": "Raider", "economy": 1, "defense": 0.9, "attack": 1.2},
+  "rival": {"name": "Raider", "economy": 1, "defense": 0.9, "attack": 0.95, "income": 0.73},
+  "start": [{"type": "refinery", "team": "ally", "x": 9, "y": 16}],
   "grid": [
     "################################################",
     "#....##.##.....#.....#..##...........###...#...#",

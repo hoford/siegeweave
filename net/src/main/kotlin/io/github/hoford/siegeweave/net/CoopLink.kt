@@ -75,6 +75,14 @@ class CoopLink(
     /** The match's shared pause: either player can set or clear it. */
     var paused: Boolean = false
         private set
+    private val sketches = ArrayDeque<Message.Sketch>()
+
+    fun sketch(point: Message.Sketch) {
+        if (stage == Stage.LOBBY && point.mission == localLobby.mission) send(point)
+    }
+
+    fun takeSketch(): Message.Sketch? = sketches.removeFirstOrNull()
+
     private val marks = ArrayList<Message.Mark>()
 
     /** Round trip of the last ping in milliseconds, or -1 before the first answer. */
@@ -280,6 +288,14 @@ class CoopLink(
                 }
             }
 
+            is Message.Sketch -> {
+                if (stage == Stage.LOBBY && message.mission == localLobby.mission &&
+                    sketches.size < 512
+                ) {
+                    sketches.addLast(message)
+                }
+            }
+
             is Message.Mark -> {
                 marks += message
             }
@@ -356,6 +372,7 @@ class CoopLink(
         match = start
         session = LockstepSession(seat, ::send, log)
         paused = false
+        sketches.clear()
         marks.clear()
         stage = Stage.MATCH
     }

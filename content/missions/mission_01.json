@@ -2,7 +2,7 @@
   "number": 1,
   "name": "First Outpost",
   "briefing": [
-    "Fly to a mineral, tap GRAB and tow it to your refinery for Flux.",
+    "Fly close to a mineral and tow it to your refinery. Use GRAB if auto-grab is off.",
     "Put Sentinels beside the road, then fill a reserve and launch it."
   ],
   "structures": ["sentinel", "fabricator", "refinery"],

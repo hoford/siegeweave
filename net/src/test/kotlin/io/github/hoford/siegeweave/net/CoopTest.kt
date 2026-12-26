@@ -118,6 +118,27 @@ class CoopTest {
     }
 
     @Test
+    fun readyRoomSharesSketchesOnlyForThisMission() {
+        val (host, guest) = linked()
+        repeat(3) {
+            host.frame()
+            guest.frame()
+        }
+        val dot = Message.Sketch(1, 123, 400, true)
+        host.link.sketch(dot)
+        host.link.sketch(dot.copy(mission = 2))
+        guest.link.sketch(dot.copy(x = -1))
+        repeat(2) {
+            host.frame()
+            guest.frame()
+        }
+        assertEquals(dot, guest.link.takeSketch())
+        assertEquals(null, guest.link.takeSketch())
+        assertEquals(dot.copy(x = -1), host.link.takeSketch())
+        assertFalse(host.link.bothReady)
+    }
+
+    @Test
     fun differentContentRefusesToStart() {
         val (a, b) = PipeTransport.pair()
         val host = Phone(true)

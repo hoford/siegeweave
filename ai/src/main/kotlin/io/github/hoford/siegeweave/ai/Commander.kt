@@ -49,6 +49,7 @@ class Commander(
     private var target: Int = 0
     private var lastDx = 0
     private var lastDy = 0
+    private var pickupAfter = 0
     private var waitUntil = 0
     private var nextThought = seat * 7
     private var attacks = 0
@@ -68,6 +69,10 @@ class Commander(
             target = 0
         } else if (sim.tick % STEER_TICKS == seat % STEER_TICKS) {
             fly(sim, ship)
+        }
+        if (ship.alive && sim.tick >= pickupAfter && ship.cargo == 0 && sim.oreInReach(ship) != null) {
+            out += Tether(seat)
+            pickupAfter = sim.tick + ORDER_TICKS
         }
         return out
     }
@@ -114,10 +119,6 @@ class Commander(
             return
         }
         steer(ship, ore.x, ore.y, Fx.HALF)
-        if (sim.tick >= waitUntil && sim.oreInReach(ship)?.id == ore.id) {
-            out += Tether(seat)
-            waitUntil = sim.tick + ORDER_TICKS
-        }
     }
 
     /** Heads for ([x], [y]), stopping within [close] of it. Says nothing if the course has not changed. */

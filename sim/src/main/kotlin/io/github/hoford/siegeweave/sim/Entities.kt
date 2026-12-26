@@ -58,6 +58,8 @@ class Ore(
         internal set
 
     /** Seat of the ship towing it, or -1. */
+    internal var pullTicks = 0
+
     var carrier: Int = -1
         internal set
 
@@ -68,6 +70,7 @@ class Ore(
         rich = io.bool(rich)
         fallTicks = io.int(fallTicks)
         carrier = io.int(carrier)
+        pullTicks = io.int(pullTicks)
     }
 }
 

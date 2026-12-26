@@ -8,7 +8,7 @@
   "structures": ["barrier", "sentinel", "scatter", "lance", "drag_field", "interceptor", "fabricator", "refinery"],
   "units": ["skimmer", "bulwark", "breaker", "wisp", "disruptor", "aegis"],
   "ore": {"every": 8, "cap": 6},
-  "rival": {"name": "Tactician", "economy": 1, "defense": 1.1, "attack": 1.1},
+  "rival": {"name": "Tactician", "economy": 1, "defense": 1.1, "attack": 1.1, "income": 0.9},
   "grid": [
     "######################====######################",
     "##.##.....#.....#..#..====..##.#..#.........#..#",

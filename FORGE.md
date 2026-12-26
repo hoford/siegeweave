@@ -6,7 +6,7 @@ A local Android design study based on `hoford/siegeweave` at `6fb0c35`. It runs 
 
 ## Play it
 
-1. Copy **Siegeweave-Forge.apk** from the playtest folder to an Android 8.0 or newer device. Install only a copy from a trusted source. Android may ask whether the particular file manager can install apps.
+1. Copy [Siegeweave-Forge-4.5.apk](https://github.com/Jason-Hoford/siegeweave/releases/download/forge-v0.0.1-4.5/Siegeweave-Forge-4.5.apk) from the release page to an Android 8.0 or newer device. Install only a copy from a trusted source. Android may ask whether the particular file manager can install apps.
 2. Launch **Siegeweave Forge**, identified by a blue ship over an orange sun. Choose **Play Solo → First Outpost → Start**. The original app and existing saves remain separate.
 3. Fly with the left thumb. Tow a mineral to the refinery, then select a Sentinel, place it, upgrade it and launch a wave. Check how quickly you can tell what you own and what you can afford. Try changing Particle effects in Settings.
 4. For co-op, use this same build on both devices. The original Bluetooth host and join flow is still available. Paired-phone testing remains open.

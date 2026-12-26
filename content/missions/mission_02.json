@@ -8,7 +8,7 @@
   "structures": ["barrier", "sentinel", "drag_field", "fabricator", "refinery"],
   "units": ["skimmer"],
   "ore": {"every": 9, "cap": 5},
-  "rival": {"name": "Architect", "economy": 1, "defense": 1.2, "attack": 0.8, "income": 0.7},
+  "rival": {"name": "Architect", "economy": 1, "defense": 1.2, "attack": 0.8, "income": 0.63, "coopIncome": 0.56},
   "grid": [
     "##########################################",
     "#.##...#...#.##....###.#....####...#.....#",

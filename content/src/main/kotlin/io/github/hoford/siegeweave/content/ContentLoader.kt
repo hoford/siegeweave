@@ -272,6 +272,8 @@ object ContentLoader {
                 attackStrength = f.int("attackStrength", 1, 10_000),
                 maxStructures = f.int("maxStructures", 1, 500),
                 plansMazes = f.bool("plansMazes", true),
+                steerTicks = f.int("steerTicks", 1, 30, 4),
+                startTicks = f.ticks("startDelay", 0),
             ).also { f.done() }
 
         fun flags(
@@ -304,13 +306,15 @@ object ContentLoader {
             val cap = ore?.int("cap", 1, 50) ?: 0
             ore?.done()
             val r = f.obj("rival")
+            val income = r?.milli("income", 0, 10, 1000) ?: 1000
             val rival =
                 RivalProfile(
                     r?.string("name").orEmpty(),
                     r?.milli("economy", 0, 10) ?: 1000,
                     r?.milli("defense", 0, 10) ?: 1000,
                     r?.milli("attack", 0, 10) ?: 1000,
-                    r?.milli("income", 0, 10, 1000) ?: 1000,
+                    income,
+                    r?.milli("coopIncome", 0, 10, income) ?: income,
                 )
             if (r == null) f.problem("missing \"rival\"") else r.done()
             val start =

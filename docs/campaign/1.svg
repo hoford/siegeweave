@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 352" width="576" height="352">
+<title>First Outpost · Opening approach</title>
+<defs><pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#223747"/></pattern></defs>
+<rect width="100%" height="100%" fill="#101e2c"/>
+<rect width="100%" height="100%" fill="url(#grid)"/>
+<path fill="#344859" d="M0 0h576v16H0ZM0 16h16v16H0ZM48 16h16v16H48ZM128 16h32v16H128ZM208 16h16v16H208ZM256 16h16v16H256ZM304 16h32v16H304ZM384 16h16v16H384ZM416 16h32v16H416ZM480 16h48v16H480ZM544 16h32v16H544ZM0 32h16v16H0ZM208 32h32v16H208ZM560 32h16v16H560ZM0 48h32v16H0ZM192 48h48v16H192ZM560 48h16v16H560ZM0 64h16v16H0ZM176 64h80v16H176ZM304 64h16v16H304ZM560 64h16v16H560ZM0 80h16v16H0ZM176 80h144v16H176ZM560 80h16v16H560ZM0 96h32v16H0ZM176 96h144v16H176ZM560 96h16v16H560ZM0 112h32v16H0ZM176 112h144v16H176ZM544 112h32v16H544ZM0 128h16v16H0ZM224 128h32v16H224ZM288 128h32v16H288ZM560 128h16v16H560ZM0 144h16v16H0ZM560 144h16v16H560ZM0 160h16v16H0ZM560 160h16v16H560ZM0 176h16v16H0ZM560 176h16v16H560ZM0 192h16v16H0ZM560 192h16v16H560ZM0 208h16v16H0ZM256 208h32v16H256ZM320 208h32v16H320ZM560 208h16v16H560ZM0 224h32v16H0ZM256 224h144v16H256ZM544 224h32v16H544ZM0 240h16v16H0ZM256 240h144v16H256ZM544 240h32v16H544ZM0 256h16v16H0ZM256 256h144v16H256ZM560 256h16v16H560ZM0 272h16v16H0ZM256 272h16v16H256ZM320 272h80v16H320ZM560 272h16v16H560ZM0 288h16v16H0ZM336 288h48v16H336ZM544 288h32v16H544ZM0 304h16v16H0ZM336 304h32v16H336ZM560 304h16v16H560ZM0 320h32v16H0ZM48 320h48v16H48ZM128 320h32v16H128ZM176 320h16v16H176ZM240 320h32v16H240ZM304 320h16v16H304ZM352 320h16v16H352ZM416 320h32v16H416ZM512 320h16v16H512ZM560 320h16v16H560ZM0 336h576v16H0Z"/>
+<circle cx="200" cy="168" r="46" fill="#47e6c5" fill-opacity=".13" stroke="#47e6c5" stroke-width="2"/>
+<polyline points="472,168 456,168 440,168 424,168 408,168 392,168 376,168 360,168 344,168 328,168 312,168 296,168 280,168 264,168 248,168 232,168 216,168 200,168 184,168 168,168 152,168 136,168 120,168 104,168" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="4" stroke="#ff946b"/>
+<circle cx="136" cy="88" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="424" cy="88" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="264" cy="136" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="312" cy="216" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="152" cy="264" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="440" cy="264" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<rect x="64" y="160" width="32" height="32" rx="7" fill="#47e6c5"/><text x="80" y="183" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="20" fill="#101e2c">A</text>
+<rect x="480" y="160" width="32" height="32" rx="7" fill="#ff946b"/><text x="496" y="183" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="20" fill="#101e2c">B</text>
+</svg>

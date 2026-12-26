@@ -73,8 +73,12 @@ class Simulation(
             .toIntArray()
 
     init {
-        val base = if (setup.players == 1) setup.difficulty.incomeMilli else setup.difficulty.coopIncomeMilli
-        val share = share(base, mission.rival.income)
+        val share =
+            if (setup.players == 1) {
+                share(setup.difficulty.incomeMilli, mission.rival.income)
+            } else {
+                share(setup.difficulty.coopIncomeMilli, mission.rival.coopIncome)
+            }
         incomes[SimConfig.RIVALS] = share(rules.incomeMilli, share)
         fluxes[SimConfig.RIVALS] = share(mission.startingFlux, share)
         for (ship in ships) {

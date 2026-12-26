@@ -8,7 +8,7 @@
   "structures": ["sentinel", "fabricator", "refinery"],
   "units": ["skimmer"],
   "ore": {"every": 9, "cap": 4},
-  "rival": {"name": "Caretaker", "economy": 0.8, "defense": 0.7, "attack": 0.8, "income": 0.65},
+  "rival": {"name": "Caretaker", "economy": 0.8, "defense": 0.7, "attack": 0.8, "income": 1.04, "coopIncome": 0.93},
   "start": [
     {"type": "refinery", "team": "ally", "x": 8, "y": 12},
     {"type": "refinery", "team": "rival", "x": 27, "y": 9}

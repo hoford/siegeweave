@@ -37,13 +37,15 @@ Install the APK above over the previous Forge test build to keep your progress. 
 
 ![Troop matchups](docs/forge/field-guide.png)
 
-### Stuck on Counterstrike?
+### Campaign strategy and balance
 
-You start with a refinery. On co-op Normal the Raider now starts with about 74% of your shared starting Flux and earns the same proportion of your passive income, down from 125%. Co-op still gives the rival more resources than solo on every difficulty.
+[Read the solo and co-op guide for all seven missions](docs/CAMPAIGN-GUIDE.md) for opening purchases, attack timing, tower counters and ways to split duties.
 
-Try putting one player on ore duty while the other covers the lane with Sentinels. Leave a short gap in the barriers and put the Drag Field just ahead of it. A Drag Field slows the approach. Once a Breaker starts drilling, it keeps its full attack speed.
+**Stuck on Counterstrike?** You start with a refinery. Put two Sentinels where their fire overlaps, leave a gap in the barriers and place a Drag Field ahead of it. Breakers slow on the approach and drill at full speed once they reach a wall.
 
-[Campaign balance tests across all seven missions](docs/FORGE4-PLAYTEST.md) · [Structure matchups](docs/forge/structures.png) · [Controller guide](docs/GAMEPAD.md)
+The current source gives the rival an opening delay of 8 seconds on Easy, 6 on Normal and 4 on Hard. Starting Flux and passive income are tuned separately for solo and co-op. Both phones need matching game content. These changes require a new build and are not in the linked 4.5 APK.
+
+[Campaign simulation results](docs/CAMPAIGN-BALANCE.md) · [Structure matchups](docs/forge/structures.png) · [Controller guide](docs/GAMEPAD.md)
 
 ## Play together
 
@@ -132,4 +134,4 @@ Dots show the route each side's swarm will take. You can bend it but never close
 - Art: SVGs in `assets/art/Siegeweave_SVG_Assets`, then `python3 assets/tools/build_art.py` (and `build_icon.py` for
   the launcher icon). `assets/art/ART_BRIEF.md` says what each file must contain.
 - Sounds: `assets/tools/gen_sfx.py`. Panels and menus: `ui-rc/tools/build-docs.mjs`.
-- Balance: `./gradlew -q :headless:installDist && headless/build/install/headless/bin/headless --players 2 --seeds 8`
+- Balance: `./gradlew -q :headless:installDist && headless/build/install/headless/bin/headless --balance --seeds 20`

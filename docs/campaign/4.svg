@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 480" width="768" height="480">
+<title>Crosswind · Opening approach</title>
+<defs><pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#223747"/></pattern></defs>
+<rect width="100%" height="100%" fill="#101e2c"/>
+<rect width="100%" height="100%" fill="url(#grid)"/>
+<path fill="#344859" d="M0 0h768v16H0ZM0 16h32v16H0ZM48 16h32v16H48ZM144 16h16v16H144ZM176 16h64v16H176ZM256 16h32v16H256ZM304 16h32v16H304ZM400 16h16v16H400ZM464 16h16v16H464ZM496 16h16v16H496ZM560 16h16v16H560ZM704 16h32v16H704ZM752 16h16v16H752ZM0 32h32v16H0ZM256 32h32v16H256ZM752 32h16v16H752ZM0 48h16v16H0ZM256 48h32v16H256ZM736 48h32v16H736ZM0 64h16v16H0ZM256 64h32v16H256ZM752 64h16v16H752ZM0 80h32v16H0ZM256 80h32v16H256ZM736 80h32v16H736ZM0 96h16v16H0ZM256 96h32v16H256ZM736 96h32v16H736ZM0 112h32v16H0ZM256 112h32v16H256ZM736 112h32v16H736ZM0 128h16v16H0ZM256 128h32v16H256ZM752 128h16v16H752ZM0 144h32v16H0ZM256 144h32v16H256ZM752 144h16v16H752ZM0 160h16v16H0ZM256 160h32v16H256ZM464 160h144v16H464ZM736 160h32v16H736ZM0 176h32v16H0ZM256 176h32v16H256ZM352 176h32v16H352ZM464 176h144v16H464ZM736 176h32v16H736ZM0 192h16v16H0ZM368 192h48v16H368ZM736 192h32v16H736ZM0 208h16v16H0ZM352 208h48v16H352ZM752 208h16v16H752ZM0 224h32v16H0ZM752 224h16v16H752ZM0 240h16v16H0ZM736 240h32v16H736ZM0 256h16v16H0ZM368 256h48v16H368ZM752 256h16v16H752ZM0 272h32v16H0ZM352 272h48v16H352ZM752 272h16v16H752ZM0 288h32v16H0ZM160 288h144v16H160ZM384 288h32v16H384ZM480 288h32v16H480ZM736 288h32v16H736ZM0 304h32v16H0ZM160 304h144v16H160ZM480 304h32v16H480ZM752 304h16v16H752ZM0 320h16v16H0ZM480 320h32v16H480ZM736 320h32v16H736ZM0 336h16v16H0ZM480 336h32v16H480ZM752 336h16v16H752ZM0 352h32v16H0ZM480 352h32v16H480ZM736 352h32v16H736ZM0 368h32v16H0ZM480 368h32v16H480ZM752 368h16v16H752ZM0 384h32v16H0ZM480 384h32v16H480ZM736 384h32v16H736ZM0 400h16v16H0ZM480 400h32v16H480ZM752 400h16v16H752ZM0 416h32v16H0ZM480 416h32v16H480ZM752 416h16v16H752ZM0 432h16v16H0ZM480 432h32v16H480ZM736 432h32v16H736ZM0 448h16v16H0ZM32 448h32v16H32ZM192 448h16v16H192ZM256 448h16v16H256ZM288 448h16v16H288ZM352 448h16v16H352ZM432 448h32v16H432ZM480 448h32v16H480ZM528 448h64v16H528ZM608 448h16v16H608ZM688 448h32v16H688ZM736 448h32v16H736ZM0 464h768v16H0Z"/>
+<circle cx="88" cy="216" r="46" fill="#47e6c5" fill-opacity=".13" stroke="#47e6c5" stroke-width="2"/>
+<polyline points="680,360 664,360 648,360 632,360 616,360 600,360 584,360 568,360 552,360 536,360 520,360 520,344 520,328 520,312 520,296 520,280 504,280 488,280 472,280 456,280 440,280 424,280 424,264 424,248 408,248 392,248 376,248 360,248 344,248 328,248 312,248 296,248 280,248 264,248 248,248 232,248 216,248 200,248 184,248 168,248 152,248 136,248 120,248 104,248 88,248 88,232 88,216 88,200 88,184 88,168 88,152 88,136 88,120" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="4" stroke="#ff946b"/>
+<path d="M80 96L688 384" stroke="#dbc1ff" stroke-width="3" stroke-dasharray="4 6"/>
+<circle cx="184" cy="72" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="440" cy="88" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="344" cy="104" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="664" cy="104" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="216" cy="200" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="360" cy="200" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="88" cy="232" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="680" cy="248" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="408" cy="280" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="552" cy="280" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="104" cy="376" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="424" cy="376" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="328" cy="392" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<circle cx="584" cy="408" r="5" fill="#e0ecf5" stroke="#101e2c" stroke-width="2"/>
+<rect x="64" y="80" width="32" height="32" rx="7" fill="#47e6c5"/><text x="80" y="103" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="20" fill="#101e2c">A</text>
+<rect x="672" y="368" width="32" height="32" rx="7" fill="#ff946b"/><text x="688" y="391" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="20" fill="#101e2c">B</text>
+</svg>

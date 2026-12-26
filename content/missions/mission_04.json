@@ -8,7 +8,7 @@
   "structures": ["barrier", "sentinel", "scatter", "drag_field", "interceptor", "fabricator", "refinery"],
   "units": ["skimmer", "bulwark", "breaker", "wisp"],
   "ore": {"every": 8, "cap": 6},
-  "rival": {"name": "Swarm", "economy": 1, "defense": 0.9, "attack": 1, "income": 0.6},
+  "rival": {"name": "Swarm", "economy": 1, "defense": 0.9, "attack": 1, "income": 0.53, "coopIncome": 0.46},
   "grid": [
     "################################################",
     "##.##....#.####.##.##....#...#.#...#........##.#",

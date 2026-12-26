@@ -1,7 +1,7 @@
 {
   "difficulties": [
-    {"id": "easy", "name": "Easy", "decision": 3.5, "income": 0.45, "coopIncome": 0.53, "attackStrength": 20, "maxStructures": 18, "plansMazes": false},
-    {"id": "normal", "name": "Normal", "decision": 1.5, "income": 0.86, "coopIncome": 1.02, "attackStrength": 40, "maxStructures": 45, "plansMazes": true},
-    {"id": "hard", "name": "Hard", "decision": 1.1, "income": 1.25, "coopIncome": 1.49, "attackStrength": 55, "maxStructures": 72, "plansMazes": true}
+    {"id": "easy", "name": "Easy", "decision": 3, "income": 0.94, "coopIncome": 1.02, "attackStrength": 40, "maxStructures": 45, "plansMazes": true, "steerTicks": 9, "startDelay": 8},
+    {"id": "normal", "name": "Normal", "decision": 2.5, "income": 1.04, "coopIncome": 1.14, "attackStrength": 40, "maxStructures": 45, "plansMazes": true, "steerTicks": 8, "startDelay": 6},
+    {"id": "hard", "name": "Hard", "decision": 2, "income": 1.14, "coopIncome": 1.23, "attackStrength": 40, "maxStructures": 45, "plansMazes": true, "steerTicks": 7, "startDelay": 4}
   ]
 }

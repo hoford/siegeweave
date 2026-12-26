@@ -34,6 +34,8 @@ class Commander(
     private val seat: Int,
     private val skill: DifficultyDef,
     private val profile: RivalProfile,
+    private val steerTicks: Int = if (seat == SimConfig.RIVAL_SEAT) skill.steerTicks else 4,
+    private val startTick: Int = if (seat == SimConfig.RIVAL_SEAT) skill.startTicks else 0,
 ) {
     private val team = SimConfig.teamOf(seat)
     private val enemy = 1 - team
@@ -58,7 +60,7 @@ class Commander(
 
     fun decide(sim: Simulation): List<Command> {
         out.clear()
-        if (sim.finished) return out
+        if (sim.finished || sim.tick < startTick) return out
         val ship = sim.ships[seat]
         if (sim.tick >= nextThought) {
             nextThought = sim.tick + skill.decisionTicks
@@ -67,7 +69,7 @@ class Commander(
         if (!ship.alive) {
             plan = null
             target = 0
-        } else if (sim.tick % STEER_TICKS == seat % STEER_TICKS) {
+        } else if (sim.tick % steerTicks == seat % steerTicks) {
             fly(sim, ship)
         }
         if (ship.alive && sim.tick >= pickupAfter && ship.cargo == 0 && sim.oreInReach(ship) != null) {
@@ -521,8 +523,6 @@ class Commander(
     }
 
     private companion object {
-        const val STEER_TICKS = 4
-
         /** Longer than the lockstep delay, so an order is seen to land before the next one. */
         const val ORDER_TICKS = 8
         const val PLAN_TICKS = 12 * SimConfig.TICK_HZ

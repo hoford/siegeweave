@@ -8,7 +8,7 @@
   "structures": ["barrier", "sentinel", "scatter", "drag_field", "fabricator", "refinery"],
   "units": ["skimmer", "bulwark", "breaker"],
   "ore": {"every": 8, "cap": 6},
-  "rival": {"name": "Raider", "economy": 1, "defense": 0.9, "attack": 0.95, "income": 0.73},
+  "rival": {"name": "Raider", "economy": 1, "defense": 0.9, "attack": 0.95, "income": 0.8, "coopIncome": 0.68},
   "start": [{"type": "refinery", "team": "ally", "x": 9, "y": 16}],
   "grid": [
     "################################################",

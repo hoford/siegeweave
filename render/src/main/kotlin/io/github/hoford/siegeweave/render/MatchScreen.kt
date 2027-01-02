@@ -60,7 +60,7 @@ class MatchScreen(
         if (preview || fixed) {
             WorldCamera(sim.map.width, sim.map.height)
         } else {
-            WorldCamera(sim.map.width, sim.map.height, TILES_HIGH, MARGIN_TILES, TILES_WIDE)
+            WorldCamera(sim.map.width, sim.map.height, TILES_HIGH, 0f, TILES_WIDE)
         }
     var onSketch: ((Int, Int, Boolean) -> Unit)? = null
     private val plan =
@@ -91,6 +91,7 @@ class MatchScreen(
     private val overlay = Overlay()
     private val projection = Matrix4()
     var largeStick = false
+    var hideStick = false
     var sensitive = false
     private var padMoving = false
 
@@ -191,7 +192,7 @@ class MatchScreen(
     }
 
     override fun show() {
-        Gdx.input.inputProcessor = if (watching) null else plan ?: touch
+        Gdx.input.inputProcessor = if (watching || twinPanels) null else plan ?: touch
         resize(Gdx.graphics.width, Gdx.graphics.height)
         if (!fixed) camera.follow(runner.shipX(seat), runner.shipY(seat), 1f)
     }
@@ -214,6 +215,42 @@ class MatchScreen(
     // The ground picture lives on the graphics chip, which may have dropped it while the app was away.
     override fun resume() = world.dispose()
 
+    private var twinPanels = false
+    private var followSeat = -1
+    private val mapHeld = BooleanArray(2)
+
+    fun holdOverview(player: Int, held: Boolean) {
+        if (shared && player in mapHeld.indices) mapHeld[player] = held
+    }
+
+    fun panels(enabled: Boolean) {
+        if (!shared || enabled == twinPanels) return
+        twinPanels = enabled
+        Gdx.input.inputProcessor = if (enabled) null else touch
+        resize(Gdx.graphics.width, Gdx.graphics.height)
+    }
+
+    /** -1 fills the display, -2 fits the entire map, nonnegative indices follow a ship. */
+    fun viewPilot(index: Int) {
+        if (!watching) return
+        followSeat = if (index in -2 until sim.setup.players) index else -1
+        when (followSeat) {
+            -2 -> camera.zoomBy(0f)
+            -1 -> camera.fill()
+            else -> camera.fill(1.55f)
+        }
+        if (followSeat < 0) camera.follow(sim.map.width * .5f, sim.map.height * .5f, 1f)
+    }
+
+    fun panViewer(dx: Float, dy: Float) {
+        if (!watching) return
+        if (followSeat != -1) {
+            followSeat = -1
+            camera.fill()
+        }
+        camera.pan(dx, dy)
+    }
+
     override fun resize(
         width: Int,
         height: Int,
@@ -221,19 +258,32 @@ class MatchScreen(
         touch.reset()
         this.width = width.toFloat()
         this.height = height.toFloat()
-        camera.resize(this.width, this.height, insets.top, insets.bottom, insets.left)
-        if (fixed) camera.zoomBy(0f)
+        if (preview) {
+            camera.resize(this.width, this.height, insets.top, insets.bottom, insets.left)
+        } else {
+            camera.resize(this.width, this.height, 0f, 0f)
+            if (watching) viewPilot(followSeat)
+            else if (shared || camera.pixelsPerTile < camera.fillPixelsPerTile) camera.fill()
+        }
         projection.setToOrtho2D(0f, 0f, this.width, this.height)
     }
 
     override fun render(delta: Float) {
-        touch.update(delta)
+        if (!twinPanels) touch.update(delta)
         if (!paused && !preview) {
             runner.update(delta)
             effects.update(delta * runner.speed)
         }
         if (overlay.selected != 0 && (sim.finished || sim.structure(overlay.selected) == null)) overlay.selected = 0
         if (sim.finished) overlay.buildType = -1
+        if (followSeat >= 0) camera.follow(runner.shipX(followSeat), runner.shipY(followSeat), 1f)
+        if (shared && (mapHeld[0] || mapHeld[1] || touch.overview())) {
+            camera.zoomBy(0f)
+        } else if (shared) {
+            val a = if (sim.ships[0].alive) 0 else 1
+            val b = if (sim.ships[1].alive) 1 else a
+            camera.framePair(runner.shipX(a), runner.shipY(a), runner.shipX(b), runner.shipY(b), delta)
+        }
         if (!preview && !fixed) followShip(delta)
         overlay.orders = pilot.orders
         aimGhost()
@@ -243,17 +293,17 @@ class MatchScreen(
         batch.projectionMatrix = projection
         batch.begin()
         val scale = minOf(MINI_DP * dp / sim.map.width, MINI_DP * dp * 0.62f / sim.map.height)
-        if (!preview && !fixed) {
+        if ((!preview && !fixed) || followSeat >= 0) {
             // The documents are views above this one, so any under the small map have to be left out.
             world.stage?.keepClear(
                 width - 14f * dp - sim.map.width * scale,
                 insets.top + 12f * dp + sim.map.height * scale,
             )
-        }
+        } else world.stage?.keepClear(Float.MAX_VALUE, 0f)
         world.draw(runner, camera, effects, overlay, delta, particles)
         plan?.draw(assets)
         drawMarks(delta)
-        if (!preview && !fixed) {
+        if ((!preview && !fixed) || followSeat >= 0) {
             world.miniMap(width - 8f * dp, height - insets.top - 6f * dp, scale, camera)
         }
         if (shared) {
@@ -269,7 +319,7 @@ class MatchScreen(
                 }
             }
         }
-        if (!preview && !watching) touch.draw()
+        if (!preview && !watching && !twinPanels && !hideStick) touch.draw()
         batch.setColor(1f, 1f, 1f, 1f)
         batch.end()
         if (!preview && !paused && !sim.finished) logFrameRate(delta)
@@ -394,6 +444,8 @@ class MatchScreen(
 
         fun steering() = role.contains(STICK)
 
+        fun overview() = role.count { it == PINCH } >= 2
+
         fun reset() {
             padMoving = false
             role.fill(FREE)
@@ -423,7 +475,9 @@ class MatchScreen(
             downX[pointer] = x[pointer]
             downY[pointer] = y[pointer]
             held[pointer] = 0f
-            val others = (0 until POINTERS).filter { it != pointer && role[it] != FREE && role[it] != STICK }
+            val others = (0 until POINTERS).filter {
+                it != pointer && role[it] != FREE && (role[it] != STICK || (shared && !steered[it]))
+            }
             role[pointer] =
                 when {
                     role.none { it == STICK } && others.isEmpty() && x[pointer] < width * STICK_SHARE -> STICK
@@ -752,8 +806,6 @@ class MatchScreen(
         /** Least tiles from side to side at the starting zoom, for an unfolded phone or a tablet. */
         const val TILES_WIDE: Float = 28f
 
-        /** Tiles the view may go past the map's edges. */
-        const val MARGIN_TILES: Float = 4f
         private const val MAX_MARKS = 8
         private const val MARK_SECONDS = 4f
         private const val LOG_EVERY_SECONDS = 5f

@@ -748,46 +748,51 @@ const fullScreen = (children, background = C.menu) =>
 /** The illustration sits behind the document, leaving the controls fully RemoteCompose. */
 function title() {
   const d = new Doc("title", 800, 360);
+  const tile = (name, action, glyph, width, color, sub) => button(name, action, {
+    width, height: 52, color, glyph, size: 14, sub: column([vgap(3), text(sub, 11, "#FFDFEEFF")]),
+  });
   add(d, column([
-    picture("logo", 304, 91),
-    row([rule(54, 1, C.soft), gap(10), bold("F O R G E", 11, C.amber), gap(10), rule(54, 1, C.soft)]),
-    vgap(20),
-    row([button("PLAY SOLO", "play", { glyph: "play", width: 150, height: 50, size: 14, color: C.accent }),
-      gap(8), button("2 ON DEVICE", "shared", {width:120,height:50,size:12,color:"#FF146456"})]),
+    picture("logo", 302, 90),
+    row([rule(46, 1, C.amber), gap(12), bold("F O R G E", 11, C.amber), gap(12), rule(46, 1, C.amber)]),
+    vgap(16),
+    row([tile("PLAY SOLO", "play", "play", 150, "#FF1261BE", "Campaign"),
+      gap(8), tile("TWO PILOTS", "shared", "pair", 150, "#FF11665E", "One screen")]),
     vgap(8),
-    row([
-      button("HOST GAME", "host", { glyph: "host", width: 135, height: 42, size: 12 }),
-      gap(8),
-      button("JOIN GAME", "join", { glyph: "join", width: 135, height: 42, size: 12 }),
-    ]),
-    vgap(7),
-    text("Wi-Fi 2–3  /  Bluetooth 2  /  Join to watch", 11, C.soft),
-    vgap(10),
-    row([button("FIELD GUIDE", "guide", { value: "units", width: 135, height: 36, size: 12 }), gap(8),
-      button("SETTINGS", "settings", { glyph: "settings", width: 135, height: 36, size: 12, color: "#B518304B" })]),
-    vgap(8), bold("Either stick moves    R3 Select    L3 Back", 11, C.cyan),
-  ], {
-    horizontalAlignment: "center",
-    verticalAlignment: "center",
-    modifiers: [{ width: 348 }, "fillMaxHeight"],
-  }));
+    row([button("HOST", "host", {glyph:"host", width:96, height:42, size:12}),
+      gap(7), button("JOIN", "join", {glyph:"join", width:96, height:42, size:12}),
+      gap(7), button("WATCH", "watch", {glyph:"screen", width:102, height:42, size:12})]),
+    vgap(9), text("Wi-Fi   2-3 players       /       Bluetooth   2 players", 11, C.soft),
+    vgap(13), rule(308,1,"#704D7891"), vgap(10),
+    row([button("FIELD GUIDE", "guide", {value:"units", glyph:"book", width:150, height:39, size:12, color:"#D00D2037"}),
+      gap(8),button("SETTINGS", "settings", {glyph:"settings", width:150, height:39, size:12, color:"#D00D2037"})]),
+    showTall(d.v("pad"),308,24,bold("Stick   Move       R3   Select       L3   Back",11,C.cyan),"center"),
+  ], {horizontalAlignment:"center",verticalAlignment:"center",modifiers:[{width:362},"fillMaxHeight"]}));
 }
 
 const rule = (width, height, background) => ({ box: { modifiers: [{ width }, { height }, { background }] } });
 
 // Simple silhouettes for the primary menu actions, on a 24-unit canvas.
 const icons = {
+  pair: "M1,18 L7,5 L13,18 L7,15 Z M12,9 L16,2 L23,16 L16,13 L15,15 Z",
+  screen: "M1,3 L23,3 L23,18 L14,18 L14,20 L18,20 L18,22 L6,22 L6,20 L10,20 L10,18 L1,18 Z M3,5 L3,16 L21,16 L21,5 Z M9,7 L16,10.5 L9,14 Z",
+  book: "M1,4 L7,4 L11,6 L11,21 L7,19 L1,19 Z M13,6 L17,4 L23,4 L23,19 L17,19 L13,21 Z",
+  flight: "M12,1 L23,22 L12,17 L1,22 Z",
+  overdrive: "M1,4 L6,4 L12,12 L6,20 L1,20 L7,12 Z M11,4 L16,4 L22,12 L16,20 L11,20 L17,12 Z",
+  shield: "M12,1 L22,5 L20,15 L12,23 L4,15 L2,5 Z M12,4 L5,7 L7,14 L12,19 L17,14 L19,7 Z",
+  gravity: "M1,7 L5,7 L9,12 L5,17 L1,17 L5,12 Z M23,7 L19,7 L15,12 L19,17 L23,17 L19,12 Z M7,1 L17,1 L12,7 Z M7,23 L17,23 L12,17 Z",
+  emp: "M13,1 L20,1 L14,9 L21,9 L6,23 L10,14 L3,14 Z",
+
   play: "M5,2 L22,12 L5,22 Z",
   host: "M10,3 L14,3 L14,10 L21,10 L21,14 L14,14 L14,21 L10,21 L10,14 L3,14 L3,10 L10,10 Z",
   join: "M2,10 L11,10 L8,7 L10,5 L17,12 L10,19 L8,17 L11,14 L2,14 Z M15,3 L22,3 L22,21 L15,21 L15,18 L19,18 L19,6 L15,6 Z",
   settings: "M2,6 L6,6 L6,3 L10,3 L10,6 L22,6 L22,9 L10,9 L10,12 L6,12 L6,9 L2,9 Z M2,15 L14,15 L14,12 L18,12 L18,15 L22,15 L22,18 L18,18 L18,21 L14,21 L14,18 L2,18 Z",
 };
-const symbol = (name, size) => ({
+const symbol = (name, size, tint = C.text) => ({
   canvas: {
     modifiers: [{ width: size }, { height: size }],
     commands: [
       { scale: { sx: "width / 24", sy: "height / 24", pivotX: 0, pivotY: 0 } },
-      { paint: { ops: [{ color: C.text }, { style: "fill" }] } },
+      { paint: { ops: [{ color: tint }, { style: "fill" }] } },
       { drawPath: { path: icons[name] } },
     ],
   },
@@ -1107,17 +1112,25 @@ function planBar(duo) {
   const d = new Doc(duo ? "plan_duo" : "plan_solo", 460, 44);
   add(d, row([
     gap(10), column([bold("DRAW ON MAP", 12, C.cyan), text(duo ? "Allies in gold / violet" : "Plan before start", 10, duo ? C.amber : C.soft)]),
-    stretch(), button("UNDO", "undo_plan", {width: 67, height: 36, size: 11}), gap(6),
+    stretch(),
+    showWide(d.v("canShare"), 128, 36, button("", "share_preference", {
+      width: 122, height: 36, describe: "Toggle Wi-Fi viewers", sub: row([
+        showWide(d.v("shareEnabled"), 118, 24, bold("WI-FI VIEWERS ON", 11, C.cyan)),
+        showWide("(1 - "+d.v("shareEnabled")+")", 118, 24, bold("WI-FI VIEWERS OFF", 11, C.soft)),
+      ]),
+    })),
+    button("UNDO", "undo_plan", {width: 67, height: 36, size: 11}), gap(6),
     button("CLEAR MINE", "clear_plan", {width: 90, height: 36, size: 11}), gap(6),
   ], { modifiers: ["fillMaxSize", {background: C.bar}] }));
 }
 
 const SETTINGS = [
+  { id: "hideStick", label: "Hide joystick" },
   { id: "largeStick", label: "Larger joystick" },
   { id: "sensitive", label: "Sensitive steering" },
   { id: "sound", label: "Sound effects" },
   { id: "particles", label: "Particle effects" },
-  { id: "fps", label: "Frame rate" },
+  { id: "fps", label: "Show frame rate" },
   { id: "net", label: "Co-op network stats" },
 ];
 
@@ -1153,7 +1166,9 @@ function controller() {
     vgap(12),
     row([column([
         row([bold("LT   Upgrade",12,C.cyan),gap(25),bold("LB / RB   Cycle",12),gap(25),bold("RT   Build",12,C.amber)]),
-        vgap(160),row([axis("Left stick   /   Fly","invert_flight"),gap(10),axis("Right stick   /   Aim","invert_cursor")]),
+        vgap(134),
+        row([text("STICK   X  ",11,C.soft),num(d.v("axisX"),12,C.cyan),gap(16),text("Y  ",11,C.soft),num(d.v("axisY"),12,C.cyan)]),
+        vgap(8),row([axis("Left stick   /   Fly","invert_flight"),gap(10),axis("Right stick   /   Aim","invert_cursor")]),
         vgap(6), bold("Menus     R3 Select     L3 Back", 12, C.cyan),
         bold("Powers    L3 Open / cycle     R3 Activate", 12, C.amber),
       ]),gap(50),column([
@@ -1174,24 +1189,44 @@ function controller() {
 
 function settings() {
   const d = new Doc("settings", 800, 360);
-  const toggle = s => {
-    const on = d.v("set_" + s.id);
-    return button("", "toggle", {
-      value: s.id, describe: s.label, width: 355, height: 32,
-      sub: row([{box:{modifiers:[{width:254}],horizontalAlignment:"start",children:[bold(s.label,15)]}},
-        showWide(on, 56, 22, bold("ON", 14, C.cyan)), showWide("(1 - " + on + ")", 56, 22, bold("OFF", 14, C.soft))]),
-    });
+  const pill = (on) => row([
+    bold(on ? "ON" : "OFF", 10, on ? C.cyan : C.soft), gap(6),
+    row([gap(on ? 16 : 3), {box:{modifiers:[{width:12},{height:12},{clip:{type:"roundRect",radius:6}},
+      {background:on ? C.cyan : C.soft}]}}], {modifiers:[{width:31},{height:18},{clip:{type:"roundRect",radius:9}},
+      {background:on ? "#FF12574F" : "#FF41566A"}]}),
+  ]);
+  const toggle = (id) => {
+    const setting = SETTINGS.find(s => s.id === id);
+    const on = d.v("set_" + id);
+    return button("", "toggle", {value:id, describe:setting.label, width:254, height:43,color:"#EE152E46",
+      sub:row([{box:{modifiers:[{width:164}],horizontalAlignment:"start",children:[bold(setting.label,13)]}},
+        showWide(on,65,24,pill(true)),showWide("(1 - "+on+")",65,24,pill(false))])});
   };
   const pad = d.v("pad");
-  add(d,row([stretch(),column([
-    row([symbol("settings",22),gap(10),bold("SETTINGS",21),gap(80),button("BACK","back",{width:112,height:37})]),
-    vgap(8),
-    button("", "controller", {width:355,height:48,color:C.accent,describe:"Controller settings",
-      sub:row([bold("CONTROLLER",15),gap(15),
-        showWide(pad,166,22,row([text("X  ",12),num(d.v("axisX"),13),gap(14),text("Y  ",12),num(d.v("axisY"),13)])),
-        showWide("(1 - "+pad+")",166,22,text("Disconnected",13)),bold(">",16)])}),
-    vgap(8),...SETTINGS.flatMap(s=>[toggle(s),vgap(4)]),
-  ])],{modifiers:["fillMaxSize",{background:"#33061121"},{padding:20}],verticalAlignment:"center"}));
+  const header = label => column([bold(label,11,C.cyan),vgap(7)]);
+  const pane = children => column(children,{modifiers:[{clip:{type:"roundRect",radius:10}},{background:"#EC071626"},{padding:12}]});
+  add(d,fullScreen([
+    row([symbol("settings",21,C.cyan),gap(9),bold("SETTINGS",20),stretch(),button("BACK","back",{width:95,height:36,size:12})],
+        {modifiers:[{width:568}]}),
+    vgap(12),
+    row([pane([
+      header("FLIGHT CONTROLS"), toggle("hideStick"), vgap(5), toggle("largeStick"), vgap(5), toggle("sensitive"),
+      vgap(7),text("Hiding the stick keeps touch steering on.",11,C.soft),vgap(11),
+      button("", "controller", {width:254,height:46,color:"#FF125A9A",describe:"Controller settings",
+        sub:row([bold("CONTROLLER",13),gap(14),showWide(pad,95,20,bold("Connected",12,C.cyan)),
+          showWide("(1 - "+pad+")",95,20,text("Disconnected",12)),bold(">",15)])}),
+    ]),gap(12),pane([
+      header("SOUND & VISUALS"),toggle("sound"),vgap(5),toggle("particles"),vgap(12),
+      header("DIAGNOSTICS"),toggle("fps"),vgap(5),toggle("net"),
+    ])]),
+  ],"#6A03101C"));
+}
+
+// The same RemoteCompose artwork used by the build palette and field guide.
+for (const id of [...structures,...units].map(item=>item.id).concat(["ic_launch","flight","overdrive","shield","gravity","emp"])) {
+  const d = new Doc("pilot_" + id, 36, 36);
+  add(d, {box:{modifiers:["fillMaxSize"],horizontalAlignment:"center",verticalAlignment:"center",
+    children:[parts[id] ? picture(id,34) : symbol(id,28, id === "emp" ? C.amber : C.cyan)]}});
 }
 
 // ---- Write, validate, compile --------------------------------------------------------------------------

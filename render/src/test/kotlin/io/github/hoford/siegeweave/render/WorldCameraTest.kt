@@ -41,4 +41,25 @@ class WorldCameraTest {
         assertTrue(camera.screenX(36f) <= 2400.1f)
         assertTrue(camera.screenY(0f) >= -0.1f && camera.screenY(22f) <= 1080.1f)
     }
+
+    @Test
+    fun fullBleedOnPhonesAndTablets() {
+        for ((width, height) in listOf(1200f to 540f, 1920f to 1080f, 2208f to 1840f)) {
+            val camera = WorldCamera(36, 22)
+            camera.resize(width, height, 0f, 0f)
+            camera.fill()
+            for (edge in listOf(-10000f, 10000f)) {
+                camera.pan(edge, edge)
+                assertTrue(camera.worldX(0f) >= -.001f && camera.worldX(width) <= 36.001f)
+                assertTrue(camera.worldY(0f) >= -.001f && camera.worldY(height) <= 22.001f)
+            }
+            camera.framePair(5f, 11f, 8f, 12f, .016f)
+            assertEquals(camera.fillPixelsPerTile, camera.pixelsPerTile, .001f)
+            camera.framePair(1f, 1f, 35f, 21f, .016f)
+            assertTrue(camera.screenX(1f) >= 0 && camera.screenX(35f) <= width)
+            assertTrue(camera.screenY(1f) >= 0 && camera.screenY(21f) <= height)
+            repeat(180) { camera.framePair(8f, 11f, 9f, 12f, .016f) }
+            assertEquals(camera.fillPixelsPerTile, camera.pixelsPerTile, .001f)
+        }
+    }
 }

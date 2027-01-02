@@ -2,7 +2,7 @@
 
 ## Forge 5.4 · Shared map and spectators
 
-Choose **2 ON DEVICE** for two pilots on one screen. To share a running match, use **Pause → Allow Wi-Fi Spectators** on the host. Up to three viewers can use **Join Game → Watch live** on the same trusted network. [Shared play, controls and host load](docs/SHARED-PLAY.md)
+Choose **TWO PILOTS** for two pilots on one screen. With two controllers, each pilot has a separate Flight panel. **Wi-Fi viewers** starts on in the briefing and host lobby. Switch it off on untrusted networks. The host can also stop sharing from Pause. Up to three viewers can use **WATCH** on the same trusted network. [Shared play, controls and host load](docs/SHARED-PLAY.md)
 
 ## Forge 5.4 · Match recordings
 
@@ -26,8 +26,8 @@ For the archived release, install 5.2 on every phone in the room. Keep your curr
 
 
 1. Connect every phone to the same trusted home Wi-Fi network.
-2. One person taps **Host Game** and chooses **Wi-Fi / 2 players** or **Wi-Fi / 3 players**, counting the host.
-3. Each guest taps **Join Game → Wi-Fi / Find a room** and selects the same room. If discovery is unavailable, enter the full address and port shown on the host.
+2. One person taps **Host** and chooses **Wi-Fi / 2 players** or **Wi-Fi / 3 players**, counting the host.
+3. Each guest taps **Join → Wi-Fi / Find a room** and selects the same room. If discovery is unavailable, enter the full address and port shown on the host.
 4. The host compares each six-digit number with the corresponding guest and accepts each separately. The first guest in a trio waits while the second joins.
 5. Pick a mission, sketch a plan and tap **Ready** on each phone. Check the ready count. All three pilots share the core, Flux and army reserve. The third ship starts between the other two.
 
@@ -114,7 +114,7 @@ In Forge 5.4 the rival uses [strategic memory](docs/ai/memory/README.md) to resp
 ## Play together
 
 
-Install the same APK on every phone. Choose **Host Game** on one and **Join Game** on each guest. Start with **Wi-Fi** on the same trusted home network. Tap the room with the matching number, compare the six digits and accept on the host. If the list is empty, enter the address shown on the host, including the port.
+Install the same APK on every phone. Choose **Host** on one and **Join** on each guest. Start with **Wi-Fi** on the same trusted home network. Tap the room with the matching number, compare the six digits and accept on the host. If the list is empty, enter the address shown on the host, including the port.
 
 **No router?** Choose **Bluetooth** on both. Allow nearby devices, let the host be visible and select the host’s phone. The host can renew visibility without leaving the waiting screen.
 

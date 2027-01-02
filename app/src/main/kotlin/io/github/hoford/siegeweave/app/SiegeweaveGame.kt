@@ -181,6 +181,7 @@ class SiegeweaveGame(
     private var match: Match? = null
     private var showFps = false
     private var largeStick = false
+    private var hideStick = false
     private var sensitive = false
     private var previewMission = 0
     private var particles = true
@@ -277,6 +278,7 @@ class SiegeweaveGame(
         screen.characters = stage
         screen.particles = particles
         screen.largeStick = largeStick
+        screen.hideStick = hideStick
         screen.sensitive = sensitive
         val input = MatchUiInput(content.catalog.units.size)
         input.hasNext = request.mission < content.missions.size
@@ -287,7 +289,10 @@ class SiegeweaveGame(
             sounds.tick(s, seat)
             announce(started, s)
         }
-        if (request.shared) second = SecondPilot(runner)
+        if (request.shared) {
+            first = SharedPilot(runner, SimConfig.HOST_SEAT)
+            second = SharedPilot(runner, SimConfig.JOINER_SEAT)
+        }
         match = started
         show(screen)
     }
@@ -358,6 +363,10 @@ class SiegeweaveGame(
     ) {
         if (x != 0f || y != 0f) match?.input?.padActive = true
         match?.screen?.padMove(x, y)
+    }
+
+    fun overview(player: Int, held: Boolean) {
+        match?.screen?.holdOverview(player, held)
     }
 
     fun padZoom(factor: Float) {
@@ -560,7 +569,10 @@ class SiegeweaveGame(
         sound: Boolean,
         largeStick: Boolean,
         sensitive: Boolean,
+        hideStick: Boolean,
     ) {
+        this.hideStick = hideStick
+        match?.screen?.hideStick = hideStick
         this.largeStick = largeStick
         this.sensitive = sensitive
         match?.screen?.largeStick = largeStick
@@ -572,7 +584,34 @@ class SiegeweaveGame(
     }
 
     var broadcast: SpectatorHost? = null
-    private var second: SecondPilot? = null
+    private var first: SharedPilot? = null
+    private var second: SharedPilot? = null
+    private var onCards: ((PilotCard, PilotCard) -> Unit)? = null
+    private var previousCards: Pair<PilotCard, PilotCard>? = null
+    private var cardElapsed = 0f
+
+    fun sharedPanels(enabled: Boolean) {
+        match?.screen?.panels(enabled)
+        first?.reset()
+        second?.reset()
+    }
+
+    internal fun pilotCards(callback: (PilotCard, PilotCard) -> Unit) {
+        onCards = callback
+    }
+
+    fun primaryAction(action: String) {
+        if (match?.screen?.paused == false) first?.action(action)
+    }
+
+    fun panSpectator(dx: Float, dy: Float) {
+        (screen as? MatchScreen)?.panViewer(dx, dy)
+    }
+
+    fun followPilot(index: Int) {
+        (screen as? MatchScreen)?.viewPilot(index)
+    }
+
     private var live: SpectatorFeed? = null
     private var playback: MatchRunner? = null
     private var updateDisplay: ((String) -> Unit)? = null
@@ -612,12 +651,13 @@ class SiegeweaveGame(
             val state = when {
                 sim.finished -> sim.outcome.name.replace('_', ' ')
                 live?.disconnected == true -> "DISCONNECTED"
+                live?.paused == true -> "PAUSED"
                 runner.stalledSeconds > 1f -> "WAITING"
                 else -> "LIVE"
             }
             fun hp(team: Int) = (sim.coreHp(team) + 999) / 1000
             "$state    •    ${sim.mission.name}    •    ${clock / 60}:${(clock % 60).toString().padStart(2, '0')}    •    Allies ${hp(0)}    /    Rival ${hp(1)}"
-        } else second?.status() ?: return
+        } else return
         if (status != lastDisplay) {
             lastDisplay = status
             report(status)
@@ -627,7 +667,10 @@ class SiegeweaveGame(
     override fun render() {
         // The link first, so input that has arrived is in before the simulation steps.
         serviceCoop(Gdx.graphics.deltaTime)
-        match?.let { broadcast?.admit(it.runner.sim) }
+        match?.let {
+            broadcast?.paused = it.screen.paused
+            broadcast?.admit(it.runner.sim)
+        }
         playback?.speed = when (live?.queued ?: 0) {
             in 0..3 -> 1
             in 4..12 -> 2
@@ -635,6 +678,15 @@ class SiegeweaveGame(
         }
         super.render()
         displayStatus()
+        onCards?.let { update ->
+            cardElapsed += Gdx.graphics.deltaTime
+            if (cardElapsed >= .06f || previousCards == null) {
+                cardElapsed = 0f
+                val cards = (first?.card() ?: return@let) to (second?.card() ?: return@let)
+                if (cards != previousCards) update(cards.first, cards.second)
+                previousCards = cards
+            }
+        }
         match?.let { pushFrame(it, Gdx.graphics.deltaTime) }
     }
 
@@ -942,7 +994,10 @@ class SiegeweaveGame(
         live?.close()
         live = null
         playback = null
+        first = null
         second = null
+        onCards = null
+        previousCards = null
         updateDisplay = null
         recorder?.checkpoint()
         recorder = null

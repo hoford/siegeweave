@@ -21,6 +21,7 @@ class WorldCamera(
     private var topInset = 0f
     private var bottomInset = 0f
     private var leftInset = 0f
+    private var rightInset = 0f
 
     /** Centre of the view, in tiles. */
     var centerX: Float = mapWidth / 2f
@@ -34,7 +35,33 @@ class WorldCamera(
 
     /** Zoom at which the whole map just fits between the HUD bars. */
     val fitPixelsPerTile: Float
-        get() = minOf((screenWidth - leftInset) / mapWidth, (screenHeight - topInset - bottomInset) / mapHeight)
+        get() = minOf((screenWidth - leftInset - rightInset) / mapWidth, (screenHeight - topInset - bottomInset) / mapHeight)
+
+    /** Fill the viewport without stretching tiles. The outer walls may lie beyond the display. */
+    val fillPixelsPerTile: Float
+        get() = maxOf((screenWidth - leftInset - rightInset) / mapWidth, (screenHeight - topInset - bottomInset) / mapHeight)
+
+    fun fill(scale: Float = 1f) {
+        pixelsPerTile = fillPixelsPerTile * scale
+        clamp()
+    }
+
+    /** Keep both pilot rings visible. Zoom out immediately when necessary, ease back in. */
+    fun framePair(x1: Float, y1: Float, x2: Float, y2: Float, delta: Float) {
+        val spanX = kotlin.math.abs(x2 - x1) + 3f
+        val spanY = kotlin.math.abs(y2 - y1) + 3f
+        val target = minOf(fillPixelsPerTile, screenWidth / spanX, screenHeight / spanY)
+        val blend = (delta * 5f).coerceIn(0f, 1f)
+        pixelsPerTile = minOf(target, pixelsPerTile + (target - pixelsPerTile) * blend)
+        clamp()
+        val midX = (x1 + x2) * .5f
+        val midY = (y1 + y2) * .5f
+        val roomX = ((screenWidth / pixelsPerTile - spanX) * .5f).coerceAtLeast(0f)
+        val roomY = ((screenHeight / pixelsPerTile - spanY) * .5f).coerceAtLeast(0f)
+        centerX = (centerX + (midX - centerX) * blend).coerceIn(midX - roomX, midX + roomX)
+        centerY = (centerY + (midY - centerY) * blend).coerceIn(midY - roomY, midY + roomY)
+        clamp()
+    }
 
     /** Sets the screen size and the panels the map should stay clear of, keeping the view where it was. */
     fun resize(
@@ -43,6 +70,7 @@ class WorldCamera(
         top: Float,
         bottom: Float,
         left: Float = 0f,
+        right: Float = 0f,
     ) {
         val first = screenWidth <= 1f
         screenWidth = width
@@ -50,13 +78,14 @@ class WorldCamera(
         topInset = top
         bottomInset = bottom
         leftInset = left
+        rightInset = right
         if (first) pixelsPerTile = if (tilesHigh > 0f) startPixelsPerTile() else fitPixelsPerTile
         clamp()
     }
 
     private fun startPixelsPerTile(): Float {
         val high = (screenHeight - topInset - bottomInset) / tilesHigh
-        return if (tilesWide > 0f) minOf(high, (screenWidth - leftInset) / tilesWide) else high
+        return if (tilesWide > 0f) minOf(high, (screenWidth - leftInset - rightInset) / tilesWide) else high
     }
 
     fun worldX(screenX: Float): Float = centerX + (screenX - viewMidX()) / pixelsPerTile
@@ -94,7 +123,7 @@ class WorldCamera(
         clamp()
     }
 
-    private fun viewMidX(): Float = leftInset + (screenWidth - leftInset) / 2f
+    private fun viewMidX(): Float = leftInset + (screenWidth - leftInset - rightInset) / 2f
 
     /** Middle of the strip between the HUD bars. */
     private fun viewMidY(): Float = topInset + (screenHeight - topInset - bottomInset) / 2f
@@ -102,7 +131,7 @@ class WorldCamera(
     /** Keeps the view on the map: centred on any axis where the whole map fits, edge-limited otherwise. */
     private fun clamp() {
         pixelsPerTile = pixelsPerTile.coerceIn(fitPixelsPerTile, fitPixelsPerTile * MAX_ZOOM)
-        val halfW = (screenWidth - leftInset) / 2f / pixelsPerTile
+        val halfW = (screenWidth - leftInset - rightInset) / 2f / pixelsPerTile
         val halfH = (screenHeight - topInset - bottomInset) / 2f / pixelsPerTile
         centerX =
             if (halfW * 2 >=

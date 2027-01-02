@@ -17,7 +17,10 @@ import kotlin.concurrent.thread
 
 private const val WATCH = 0x53570101
 private const val LIMIT = 3
-private const val BACKLOG = 120
+// Eight seconds at 30 Hz. Bound both ends without dropping deterministic commands.
+private const val BACKLOG = 240
+private const val PAUSE_CAPABLE = 1
+private const val PAUSED = -1
 
 /** Separate read-only TCP stream. No spectator input enters the player session. */
 class SpectatorHost(
@@ -34,6 +37,7 @@ class SpectatorHost(
     private val viewers = CopyOnWriteArrayList<Viewer>()
     private val listener = ServerSocket(0, LIMIT, address)
     val address = address.hostAddress
+    @Volatile var paused = false
     val port get() = listener.localPort
     val count get() = viewers.count { it.ready }
 
@@ -58,10 +62,12 @@ class SpectatorHost(
                                 input.readUTF() != identity.contentHash
                             ) return@use
                             viewer.ready = true
+                            var supportsPause = false
                             while (!listener.isClosed && !it.isClosed) {
                                 val bytes = viewer.packets.poll(1, TimeUnit.SECONDS)
                                 // Empty frames keep paused matches alive and detect disconnected screens.
-                                output.writeInt(bytes?.size ?: 0)
+                                if (!supportsPause && input.available() > 0) supportsPause = input.read() == PAUSE_CAPABLE
+                                output.writeInt(bytes?.size ?: if (paused && supportsPause) PAUSED else 0)
                                 if (bytes != null) output.write(bytes)
                                 output.flush()
                             }
@@ -112,6 +118,8 @@ class SpectatorHost(
 class SpectatorFeed : CommandFeed, Closeable {
     private val socket = Socket()
     private val frames = ArrayBlockingQueue<Message.Cmd>(BACKLOG)
+    @Volatile var paused = false
+        private set
     @Volatile var disconnected = false
         private set
     val queued get() = frames.size
@@ -129,12 +137,14 @@ class SpectatorFeed : CommandFeed, Closeable {
             out.writeInt(WATCH)
             out.writeUTF(identity.appVersion)
             out.writeUTF(identity.contentHash)
+            out.writeByte(PAUSE_CAPABLE) // Older hosts ignore trailing bytes.
             out.flush()
             val input = DataInputStream(socket.getInputStream().buffered())
             fun next(): Message {
                 while (true) {
                     val n = input.readInt()
-                    if (n == 0) continue
+                    paused = n == PAUSED
+                    if (n == 0 || n == PAUSED) continue
                     require(n in 1..(1 shl 20))
                     return Protocol.decode(ByteArray(n).also(input::readFully))
                 }

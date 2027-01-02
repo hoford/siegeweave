@@ -49,6 +49,9 @@ class SpectatorTest {
             val fourth = connect()
             await { fourth.first.disconnected }
             assertEquals(null, fourth.second.get())
+            host.paused = true
+            await { viewers.all { it.first.paused } }
+            host.paused = false
             var ns = 0L
             var bytes = 0L
             repeat(900) { i ->
@@ -66,6 +69,7 @@ class SpectatorTest {
             }
             println("3 viewers, bytes/s = ${bytes * 3 / 30}, publish ns/tick = ${ns / 900}")
             viewers.forEach { (feed, state) ->
+                assertEquals(false, feed.paused)
                 assertEquals(sim.stateHash(), state.get().stateHash())
                 feed.close()
             }

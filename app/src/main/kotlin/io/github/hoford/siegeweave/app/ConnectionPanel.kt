@@ -139,7 +139,7 @@ class ConnectionPanel(
         retryLabel = null
         body.background = shape(ink)
         body.setPadding(dp(22), dp(17), dp(22), dp(22))
-        label("Siegeweave  /  " + if (host) "HOST" else "JOIN", 12, accent).apply {
+        label("Siegeweave  /  " + if (host) "HOST" else if (watching) "WATCH" else "JOIN", 12, accent).apply {
             letterSpacing = 0.1f
             typeface = Typeface.DEFAULT_BOLD
         }
@@ -156,9 +156,12 @@ class ConnectionPanel(
         }
     }
 
-    fun open(asHost: Boolean) {
+    fun open(asHost: Boolean, watchOnly: Boolean = false) {
         host = asHost
-        choose()
+        if (watchOnly && !host) {
+            watching = true
+            wifi()
+        } else choose()
     }
 
     private fun reset() {
@@ -337,7 +340,12 @@ class ConnectionPanel(
         wifi = true
         val network = runCatching { NearbyRooms.current(activity) }.getOrNull()
         if (network == null) {
-            choose("Connect all phones to the same private Wi-Fi network first.")
+            if (watching) {
+                page("Watch live")
+                label("Connect to the same private Wi-Fi as the host, then try again.", 15)
+                button("Find games", true) { wifi() }
+                button("Back to menu") { cancel() }
+            } else choose("Connect all phones to the same private Wi-Fi network first.")
             return
         }
         if (host) {
@@ -397,7 +405,7 @@ class ConnectionPanel(
 
     private fun search(network: LocalNetwork) {
         page(if (watching) "Watch live" else "Find a room")
-        if (watching) label("Ask the host to pause and enable spectators on this Wi-Fi.", 14)
+        if (watching) label("Choose a live match on this Wi-Fi. The host needs Wi-Fi viewers on.", 14)
         val status = label("Searching this Wi-Fi network…")
         val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         body.addView(list)
